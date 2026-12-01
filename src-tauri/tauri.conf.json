@@ -29,7 +29,10 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "signingIdentity": "FD3B7DE99678887C58FD96B860BAD5464E92DFE8"
+    }
   },
   "plugins": {
     "cli": {
