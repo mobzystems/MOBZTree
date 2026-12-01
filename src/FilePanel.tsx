@@ -130,7 +130,7 @@ export default function FilePanel(props: {
         if (entry instanceof TreeDirectory) {
           setStatus({ ...status, currentDirectory: entry as TreeDirectory, message: undefined });
         } else {
-          setStatus({ ...status, message: `FilePanel ''${props.requestedCurrentDirectory}' is a file in this tree` });
+          setStatus({ ...status, message: `'${props.requestedCurrentDirectory}' is a file in this tree` });
         }
       } else {
         setStatus({ ...status, message: `'${props.requestedCurrentDirectory}' is not part of this tree` });
