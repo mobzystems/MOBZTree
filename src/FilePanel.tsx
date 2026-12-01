@@ -250,7 +250,7 @@ function DirectoryItem(props: {
       </a>
     </td>
     <td align="center">{status}</td>
-    <td></td>
+    <td align="right">{f(props.directory.size)}</td>
     <td>{new Date(props.directory.modifiedTime * 1000).toLocaleString()}</td>
   </tr>;
 }

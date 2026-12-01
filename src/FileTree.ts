@@ -16,15 +16,15 @@ interface DirEntry {
  */
 export class DiskItem {
   // Seconds since epoch
-  constructor(public name: string, public modifiedTime: number) { }
+  constructor(public name: string, public size: number, public modifiedTime: number) { }
 }
 
 /**
  * A file in a file tree
  */
 export class TreeFile extends DiskItem {
-  constructor(name: string, public size: number, modifiedTime: number) {
-    super(name, modifiedTime);
+  constructor(name: string, size: number, modifiedTime: number) {
+    super(name, size, modifiedTime);
   }
 }
 
@@ -36,8 +36,8 @@ export class TreeDirectory extends DiskItem {
   public files: TreeFile[] = [];
   public fullPath: string = "";
 
-  constructor(public parentDirectory: TreeDirectory | undefined, name: string, modifiedTime: number) {
-    super(name, modifiedTime);
+  constructor(public parentDirectory: TreeDirectory | undefined, name: string, size: number, modifiedTime: number) {
+    super(name, size, modifiedTime);
   }
 
   // Populate a tree by filling its files and directories
@@ -69,11 +69,14 @@ export class TreeDirectory extends DiskItem {
     this.files = files.map(file => new TreeFile(file.name, file.size, file.time_modified)).sort((f1, f2) => f1.name.localeCompare(f2.name, 'en-US'));
     this.directories = [];
 
+    this.size = files.reduce((acc, file) => acc + file.size, 0);
+
     for (const dir of directories) {
-      const directory = new TreeDirectory(this, dir.name, dir.time_modified);
+      const directory = new TreeDirectory(this, dir.name, 0, dir.time_modified);
       try {
         await directory.loadTree(mustCancel);
         this.directories.push(directory);
+        this.size += directory.size;
       }
       catch (e: any) {
         console.error(`Skipping directory ${directory.name} because ${e.toString()}`)
@@ -90,7 +93,7 @@ export class FileTree extends TreeDirectory {
   public entryMap = new Map<string, DiskItem>();
 
   constructor(public rootPath: string) {
-    super(undefined, rootPath, 0);
+    super(undefined, rootPath, 0, 0);
   }
 
   /**
