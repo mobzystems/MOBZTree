@@ -29,9 +29,8 @@ export class TreeDiff {
 
     // Both trees contain the item
     else if (leftItem !== undefined && rightItem !== undefined) {
-      // Files contain the "size" attribute
-      const leftIsFile = "size" in leftItem;
-      const rightIsFile = "size" in rightItem;
+      const leftIsFile = !leftItem.isDirectory;
+      const rightIsFile = !rightItem.isDirectory;
 
       // Caveat: one may be a directory and the other one a file!
       if (leftIsFile && rightIsFile) {

@@ -14,6 +14,7 @@ import {
 import { faFolderOpen as openIcon } from "@fortawesome/free-regular-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { f } from "./NumberFormat"
+import { Duration } from "./DateTime";
 
 // The minimum time between state updates when loading directoy trees
 const MIN_TIME_BETWEEN_UPDATES = 500;
@@ -161,7 +162,9 @@ export default function FilePanel(props: {
               <th>Name</th>
               <th align="center">Status</th>
               <th align="right">Size</th>
+              {props.options.compareSize && <th align="center">&plusmn;Size</th>}
               <th>Time</th>
+              {props.options.compareTime && <th align="center">&plusmn;Time</th>}
             </tr>
           </thead>
           <tbody>
@@ -227,6 +230,11 @@ function DirectoryItem(props: {
 
   const [text, _style] = diffState === undefined ? [undefined, undefined] : diffState;
 
+  const companion = props.diff?.getCompanion(props.tree, relativePath);
+  // TODO: do this right
+  // const extraSizeStatus = companion !== undefined && !companion.isDirectory ? f(props.directory.size - (companion as TreeDirectory).size) : "";
+  // const extraTimeStatus = companion !== undefined && !companion.isDirectory ? duration(props.directory.modifiedTime, (companion as TreeDirectory).modifiedTime) : "";
+
   if (text !== undefined) {
     if (text === "unchanged" && props.options.showUnchanged === false)
       return undefined;
@@ -251,7 +259,9 @@ function DirectoryItem(props: {
     </td>
     <td align="center">{status}</td>
     <td align="right">{f(props.directory.size)}</td>
+    {props.options.compareSize &&<td align="center">{companion && !companion.isDirectory && <span className="tag is-info is-light is-small">{f(props.directory.size - companion.size)}</span>}</td>}
     <td>{new Date(props.directory.modifiedTime * 1000).toLocaleString()}</td>
+    {props.options.compareTime && <td align="center"></td>}
   </tr>;
 }
 
@@ -278,38 +288,40 @@ function FileList(props: {
 }
 
 function duration(s1: number, s2: number): string {
-  if (s1 > s2) {
-    [s1, s2] = [s2, s1];
-  }
+  return Duration.fromSeconds(Math.abs(s2 - s1)).toHmsString(true);
 
-  const d1 = new Date(s1 * 1000);
-  const d2 = new Date(s2 * 1000);
+  // if (s1 > s2) {
+  //   [s1, s2] = [s2, s1];
+  // }
 
-  let s = "";
+  // const d1 = new Date(s1 * 1000);
+  // const d2 = new Date(s2 * 1000);
 
-  const y = d2.getFullYear() - d1.getFullYear();
-  if (y === 1)
-    s += "1 year, ";
-  else if (y > 1)
-    s += `${y} years, `;
+  // let s = "";
 
-  const m = d2.getMonth() - d1.getMonth();
-  if (m === 1)
-    s += "1 month, ";
-  else if (m > 1)
-    s += `${m} months, `;
+  // const y = d2.getFullYear() - d1.getFullYear();
+  // if (y === 1)
+  //   s += "1 year, ";
+  // else if (y > 1)
+  //   s += `${y} years, `;
 
-  const d = d2.getMonth() - d1.getMonth();
-  if (d === 1)
-    s += "1 day, ";
-  else if (d > 1)
-    s += `${d} days, `;
+  // const m = d2.getMonth() - d1.getMonth();
+  // if (m === 1)
+  //   s += "1 month, ";
+  // else if (m > 1)
+  //   s += `${m} months, `;
 
-  if (s === "")
-    return s;
+  // const d = d2.getMonth() - d1.getMonth();
+  // if (d === 1)
+  //   s += "1 day, ";
+  // else if (d > 1)
+  //   s += `${d} days, `;
 
-  // Cut off last ", "
-  return s.substring(0, s.length - 2);
+  // if (s === "")
+  //   return s;
+
+  // // Cut off last ", "
+  // return s.substring(0, s.length - 2);
 }
 
 function FileItem(props: {
@@ -339,22 +351,22 @@ function FileItem(props: {
   let extraSizeStatus: string = "";
   let extraTimeStatus: string = "";
 
-  if (companion !== undefined && "size" in companion) {
+  if (companion !== undefined && !companion.isDirectory) {
     const otherFile = companion as TreeFile;
 
     if (props.options.compareSize) {
       if (props.file.size < otherFile.size) {
-        extraSizeStatus = ` (${f(props.file.size - otherFile.size)})`;
+        extraSizeStatus = `${f(props.file.size - otherFile.size)}`;
       } else if (props.file.size > otherFile.size) {
-        extraSizeStatus = ` (+${f(props.file.size - otherFile.size)})`;
+        extraSizeStatus = `+${f(props.file.size - otherFile.size)}`;
       }
     }
 
     if (props.options.compareTime) {
       if (props.file.modifiedTime < otherFile.modifiedTime) {
-        extraTimeStatus = ` (${duration(props.file.modifiedTime, otherFile.modifiedTime)})`;
+        extraTimeStatus = `-${duration(props.file.modifiedTime, otherFile.modifiedTime)}`;
       } else if (props.file.modifiedTime > otherFile.modifiedTime) {
-        extraTimeStatus = ` (+${duration(props.file.modifiedTime, otherFile.modifiedTime)})`;
+        extraTimeStatus = `+${duration(props.file.modifiedTime, otherFile.modifiedTime)}`;
       }
     }
   }
@@ -401,8 +413,10 @@ function FileItem(props: {
       </span>
     </td>
     <td align="center">{status}</td>
-    <td align="right">{f(props.file.size)} {extraSizeStatus !== "" && <span className="tag is-dark is-small">{extraSizeStatus.trim()}</span>}</td>
-    <td>{new Date(props.file.modifiedTime * 1000).toLocaleString()}{extraTimeStatus}</td>
+    <td align="right">{f(props.file.size)}</td>
+    {props.options.compareSize && <td align="center">{extraSizeStatus !== "" && <span className="tag is-info is-light is-small">{extraSizeStatus}</span>}</td>}
+    <td>{new Date(props.file.modifiedTime * 1000).toLocaleString()}</td>
+    {props.options.compareTime && <td align="center">{extraTimeStatus && <span className="tag is-info is-light is-small">{extraTimeStatus}</span>}</td>}
   </tr>
 }
 

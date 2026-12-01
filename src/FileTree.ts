@@ -16,7 +16,7 @@ interface DirEntry {
  */
 export class DiskItem {
   // Seconds since epoch
-  constructor(public name: string, public size: number, public modifiedTime: number) { }
+  constructor(public name: string, public size: number, public modifiedTime: number, public isDirectory: boolean) { }
 }
 
 /**
@@ -24,7 +24,7 @@ export class DiskItem {
  */
 export class TreeFile extends DiskItem {
   constructor(name: string, size: number, modifiedTime: number) {
-    super(name, size, modifiedTime);
+    super(name, size, modifiedTime, false);
   }
 }
 
@@ -37,7 +37,7 @@ export class TreeDirectory extends DiskItem {
   public fullPath: string = "";
 
   constructor(public parentDirectory: TreeDirectory | undefined, name: string, size: number, modifiedTime: number) {
-    super(name, size, modifiedTime);
+    super(name, size, modifiedTime, true);
   }
 
   // Populate a tree by filling its files and directories
