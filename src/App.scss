@@ -228,17 +228,36 @@ table.nowrap>tbody>tr>td {
 
 /* Hover support */
 
-.hover > .hover-item {
+.hover>.hover-item {
   display: none;
 }
 
-.hover:hover > .hover-item {
+.hover:hover>.hover-item {
   display: block;
 }
 
 // Override vertical alignment of table cells
-table.table > tbody > tr > td {
+table.table>tbody>tr>td {
   vertical-align: middle;
+}
+
+ul.tree {
+  display: grid;
+  // grid-template-columns: max-content max-content max-content max-content;
+  grid-template-columns: repeat(4, max-content);
+  grid-auto-columns: max-content;
+  grid-auto-rows: max-content;
+  grid-column-gap: 1rem;
+}
+
+ul.tree li,
+ul.tree ul {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  margin-inline: 0;
+  padding-inline-start: 0.5rem;
+  margin-top: 0.25rem;
 }
 
 // .table tr.is-selected {

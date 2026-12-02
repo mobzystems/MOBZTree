@@ -14,7 +14,7 @@ export default function DifferenceDialog(props: {
       <h2 className="title is-size-4">Differences between '{props.diff.leftTree.name}' and '{props.diff.rightTree.name}'</h2>
       <DifferenceTree diff={props.diff} />
       <div className="buttons is-right">
-        <button className="button is-info" onClick={() => props.onClose()}>Close</button>
+        <button className="button is-info is-small" onClick={() => props.onClose()}>Close</button>
       </div>
     </div>
   </>;
@@ -56,27 +56,35 @@ function DiffList(props: {
       : "danger";
 
   return <li className={collapsed ? "collapsed" : ""}>
-    <span className="icon-text">
+    <>
       {subdirectories.length === 0
-        ? <>
-          <span className="icon"></span>
-          <span className="icon">
-            <FontAwesomeIcon icon={directoryIcon} className={`has-text-${style}`} />
+        ? <div>
+          <span className="icon-text">
+              <span className="icon">
+                {/* <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} /> */}
+              </span>
+              <span className="icon">
+                <FontAwesomeIcon icon={directoryIcon} className={`has-text-warning`} />
+              </span>
           </span>
           <span>{props.name}</span>
-        </>
-        : <>
-          <span className="icon" onClick={() => setCollapsed(!collapsed)}>
-            <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} />
-          </span>
-          <span className="icon">
-            <FontAwesomeIcon icon={directoryIcon} className="has-text-warning" />
+        </div>
+        : <div>
+          <span className="icon-text">
+            <span className="icon" onClick={() => setCollapsed(!collapsed)}>
+              <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} />
+            </span>
+            <span className="icon">
+              <FontAwesomeIcon icon={directoryIcon} className="has-text-warning" />
+            </span>
           </span>
           <span>{props.name}</span>
-        </>
+        </div>
       }
-      <span className={`tag is-${style} is-float-right`}>{props.state}</span>
-    </span>
+      <div className={`tag is-${style}`}>{props.state}</div>
+      <div>Extra 1</div>
+      <div>Extra 2</div>
+    </>
     {!collapsed && <ul>
       {subdirectories.map(([dirName, state]) =>
         <DiffList key={dirName}
@@ -95,6 +103,12 @@ function DifferenceTree(props: {
   diff: TreeDiff
 }) {
   return <ul className="content is-fullheight tree">
+    {/* <li>
+      <div className="has-text-left">Name</div>
+      <div className="has-text-centered">State</div>
+      <div className="has-text-left">Extra 1</div>
+      <div className="has-text-left">Extra 2</div>
+    </li> */}
     <DiffList name="/" state="both" left={props.diff.leftTree} right={props.diff.rightTree} collapsed={false} />
   </ul>;
 }

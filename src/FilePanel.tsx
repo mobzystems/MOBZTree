@@ -442,7 +442,7 @@ function FileItem(props: {
 }
 
 function DiffSpan(props: { text: string }) {
-  return (<span className="tag is-danger is-light is-small">{props.text}</span>)
+  return (<span className="tag is-info is-light is-small">{props.text}</span>)
 }
 
 function Heading(props: {
