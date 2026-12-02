@@ -236,6 +236,11 @@ table.nowrap>tbody>tr>td {
   display: block;
 }
 
+// Override vertical alignment of table cells
+table.table > tbody > tr > td {
+  vertical-align: middle;
+}
+
 // .table tr.is-selected {
 //     background-color: var(--bulma-table-row-active-background-color);
 //     color: var(--bulma-table-row-active-color);

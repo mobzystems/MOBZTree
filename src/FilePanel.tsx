@@ -13,7 +13,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { faFolderOpen as openIcon } from "@fortawesome/free-regular-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { f } from "./NumberFormat"
+import { f, fs } from "./NumberFormat"
 import { Duration } from "./DateTime";
 
 // The minimum time between state updates when loading directoy trees
@@ -231,9 +231,6 @@ function DirectoryItem(props: {
   const [text, _style] = diffState === undefined ? [undefined, undefined] : diffState;
 
   const companion = props.diff?.getCompanion(props.tree, relativePath);
-  // TODO: do this right
-  // const extraSizeStatus = companion !== undefined && !companion.isDirectory ? f(props.directory.size - (companion as TreeDirectory).size) : "";
-  // const extraTimeStatus = companion !== undefined && !companion.isDirectory ? duration(props.directory.modifiedTime, (companion as TreeDirectory).modifiedTime) : "";
 
   if (text !== undefined) {
     if (text === "unchanged" && props.options.showUnchanged === false)
@@ -259,7 +256,16 @@ function DirectoryItem(props: {
     </td>
     <td align="center">{status}</td>
     <td align="right">{f(props.directory.size)}</td>
-    {props.options.compareSize &&<td align="center">{companion && !companion.isDirectory && <span className="tag is-info is-light is-small">{f(props.directory.size - companion.size)}</span>}</td>}
+    {props.options.compareSize && 
+      <td align="center">
+        {
+          companion && 
+          companion.isDirectory && 
+          props.directory.size !== companion.size &&
+          <DiffSpan text={fs(props.directory.size - companion.size)} />
+        }
+      </td>
+    }
     <td>{new Date(props.directory.modifiedTime * 1000).toLocaleString()}</td>
     {props.options.compareTime && <td align="center"></td>}
   </tr>;
@@ -287,8 +293,25 @@ function FileList(props: {
   )
 }
 
-function duration(s1: number, s2: number): string {
-  return Duration.fromSeconds(Math.abs(s2 - s1)).toHmsString(true);
+/**
+ * 
+ * @param s1 A number of seconds
+ * @param s2 A number of seconds
+ * @param maxParts The maximum number of parts (from the left) to return. If 0, return all parts.
+ * @returns A string describing the duration between s1 and s2, e.g. "1d, 2h, 3m, 4s". s1 and s2 can be in any order
+ *          If maxParts is greater than 0, only the first maxParts parts are returned, e.g. "1d, 2h" for maxParts=2
+ */
+function duration(s1: number, s2: number, maxParts: number = 0): string {
+  const d = Duration.fromSeconds(Math.abs(s2 - s1)).toHmsString(true);
+  if (maxParts === 0)
+    return d;
+  
+  const parts = d.split(", ");
+  if (parts.length <= maxParts)
+    return d;
+
+  return parts.slice(0, maxParts).join(", ");
+
 
   // if (s1 > s2) {
   //   [s1, s2] = [s2, s1];
@@ -355,18 +378,16 @@ function FileItem(props: {
     const otherFile = companion as TreeFile;
 
     if (props.options.compareSize) {
-      if (props.file.size < otherFile.size) {
-        extraSizeStatus = `${f(props.file.size - otherFile.size)}`;
-      } else if (props.file.size > otherFile.size) {
-        extraSizeStatus = `+${f(props.file.size - otherFile.size)}`;
+      if (props.file.size !== otherFile.size) {
+        extraSizeStatus = fs(props.file.size - otherFile.size);
       }
     }
 
     if (props.options.compareTime) {
       if (props.file.modifiedTime < otherFile.modifiedTime) {
-        extraTimeStatus = `-${duration(props.file.modifiedTime, otherFile.modifiedTime)}`;
+        extraTimeStatus = `-${duration(props.file.modifiedTime, otherFile.modifiedTime, 2)}`;
       } else if (props.file.modifiedTime > otherFile.modifiedTime) {
-        extraTimeStatus = `+${duration(props.file.modifiedTime, otherFile.modifiedTime)}`;
+        extraTimeStatus = `+${duration(props.file.modifiedTime, otherFile.modifiedTime, 2)}`;
       }
     }
   }
@@ -414,10 +435,14 @@ function FileItem(props: {
     </td>
     <td align="center">{status}</td>
     <td align="right">{f(props.file.size)}</td>
-    {props.options.compareSize && <td align="center">{extraSizeStatus !== "" && <span className="tag is-info is-light is-small">{extraSizeStatus}</span>}</td>}
+    {props.options.compareSize && <td align="center">{extraSizeStatus !== "" && <DiffSpan text={extraSizeStatus} />}</td>}
     <td>{new Date(props.file.modifiedTime * 1000).toLocaleString()}</td>
-    {props.options.compareTime && <td align="center">{extraTimeStatus && <span className="tag is-info is-light is-small">{extraTimeStatus}</span>}</td>}
+    {props.options.compareTime && <td align="center">{extraTimeStatus && <DiffSpan text={extraTimeStatus} />}</td>}
   </tr>
+}
+
+function DiffSpan(props: { text: string }) {
+  return (<span className="tag is-danger is-light is-small">{props.text}</span>)
 }
 
 function Heading(props: {
