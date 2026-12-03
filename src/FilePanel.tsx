@@ -162,9 +162,9 @@ export default function FilePanel(props: {
               <th>Name</th>
               <th align="center">Status</th>
               <th align="right">Size</th>
-              {props.options.compareSize && <th align="center">&plusmn;Size</th>}
+              {props.options.compareSize && <th align="center">&plusmn; Size</th>}
               <th>Time</th>
-              {props.options.compareTime && <th align="center">&plusmn;Time</th>}
+              {props.options.compareTime && <th align="center">&plusmn; Time</th>}
             </tr>
           </thead>
           <tbody>

@@ -3,6 +3,7 @@ import { TreeDirectory } from "./FileTree";
 import { TreeDiff } from "./TreeDiff";
 import { faCaretRight as rightIcon, faCaretDown as downIcon, faFolderBlank as directoryIcon } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { f, fs } from "./NumberFormat";
 
 export default function DifferenceDialog(props: {
   diff: TreeDiff,
@@ -30,6 +31,7 @@ function DiffList(props: {
 }) {
   const [collapsed, setCollapsed] = useState(props.collapsed);
 
+  // Assign each direcctory in the left and right trees a UniqueState
   function mergeDirectories(left: TreeDirectory | undefined, right: TreeDirectory | undefined) {
     const map = new Map<string, UniqueState>();
     if (left)
@@ -55,60 +57,62 @@ function DiffList(props: {
       ? "success"
       : "danger";
 
-  return <li className={collapsed ? "collapsed" : ""}>
+  return <li className={collapsed ? "collapsed" : undefined}>
     <>
-      {subdirectories.length === 0
-        ? <div>
-          <span className="icon-text">
-              <span className="icon">
-                {/* <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} /> */}
-              </span>
-              <span className="icon">
-                <FontAwesomeIcon icon={directoryIcon} className={`has-text-warning`} />
-              </span>
+      <div>
+        <span className="icon-text">
+          <span className="icon" onClick={() => setCollapsed(!collapsed)}>
+            {subdirectories.length !== 0 && <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} />}
           </span>
-          <span>{props.name}</span>
-        </div>
-        : <div>
-          <span className="icon-text">
-            <span className="icon" onClick={() => setCollapsed(!collapsed)}>
-              <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} />
-            </span>
-            <span className="icon">
-              <FontAwesomeIcon icon={directoryIcon} className="has-text-warning" />
-            </span>
+          <span className="icon">
+            <FontAwesomeIcon icon={directoryIcon} className="has-text-warning" />
           </span>
-          <span>{props.name}</span>
-        </div>
-      }
-      <div className={`tag is-${style}`}>{props.state}</div>
-      <div>Extra 1</div>
-      <div>Extra 2</div>
+        </span>
+        <span className="name">{props.name}</span>
+      </div>
+      <div className={`state tag is-${style}`}>{props.state}</div>
+      <div className="size">{props.left && props.left.directories.length !== 0 ? props.left.directories.length : "-"}</div>
+      <div className="size">{props.left && props.left.files.length !== 0 ? props.left.files.length : "-"}</div>
+      <div className="size">{props.left ? f(props.left.size) : "-"}</div>
+      <div className="size">{props.right && props.right.directories.length !== 0 ? props.right.directories.length : "-"}</div>
+      <div className="size">{props.right && props.right.files.length !== 0 ? props.right.files.length : "-"}</div>
+      <div className="size">{props.right ? f(props.right.size) : "-"}</div>
+      <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fs(props.right.size - props.left.size) : "-"}</div>
     </>
-    {!collapsed && <ul>
-      {subdirectories.map(([dirName, state]) =>
-        <DiffList key={dirName}
-          name={dirName}
-          state={state}
-          left={props.left?.directories.find(d => d.name === dirName)}
-          right={props.right?.directories.find(d => d.name === dirName)}
-          collapsed={true}
-        />
-      )}
-    </ul>}
-  </li>;
+    {
+      !collapsed && <ul>
+        {subdirectories.map(([dirName, state]) =>
+          <DiffList key={dirName}
+            name={dirName}
+            state={state}
+            left={props.left?.directories.find(d => d.name === dirName)}
+            right={props.right?.directories.find(d => d.name === dirName)}
+            collapsed={true}
+          />
+        )}
+      </ul>
+    }
+  </li >;
 }
 
 function DifferenceTree(props: {
   diff: TreeDiff
 }) {
-  return <ul className="content is-fullheight tree">
-    {/* <li>
-      <div className="has-text-left">Name</div>
-      <div className="has-text-centered">State</div>
-      <div className="has-text-left">Extra 1</div>
-      <div className="has-text-left">Extra 2</div>
-    </li> */}
-    <DiffList name="/" state="both" left={props.diff.leftTree} right={props.diff.rightTree} collapsed={false} />
-  </ul>;
+  return <div className="content is-fullheight">
+    <ul className="tree">
+      <li>
+        <div className="name">Name</div>
+        <div className="state">State</div>
+        <div className="size">Files L</div>
+        <div className="size">Dirs L</div>
+        <div className="size">Size L</div>
+        <div className="size">Files R</div>
+        <div className="size">Dirs R</div>
+        <div className="size">Size R</div>
+        <div className="size">&plusmn; Size</div>
+      </li>
+      <DiffList name="/" state="both" left={props.diff.leftTree} right={props.diff.rightTree} collapsed={false} />
+    </ul>
+  </div>
+    ;
 }

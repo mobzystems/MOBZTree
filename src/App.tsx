@@ -279,13 +279,25 @@ Do you want to open that web page now?`
         <FilePanel name="Left" path={initialLeftPath} onLoaded={setLeftTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
         <FilePanel name="Right" path={initialRightPath} onLoaded={setRightTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
       </div>
-      {/* <div className="status">
-      <div className="buttons are-small">
-        <button className="button is-warning">Button 1</button>
-        <button className="button is-danger">Button 2</button>
-      </div>
-      MOBZTree v0.7.0 by <a target="_blank">MOBZystems, Home of Tools</a>
-    </div> */}
+      {false &&
+        <div className="status">
+          <div className="level is-mobile">
+            <div className="level-left">
+              <div>
+                <div className="buttons are-small">
+                  <button className="button is-warning">Button 1</button>
+                  <button className="button is-danger">Button 2</button>
+                </div>
+              </div>
+            </div>
+            <div className="level-right">
+              <div className="level-item">
+                <span>MOBZTree v{version?.asString()} by <a target="_blank">MOBZystems, Home of Tools</a></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
     </div>
     {reportDialogVisible && diff &&
       <div className="modal is-active is-fullheight is-fullwidth">
