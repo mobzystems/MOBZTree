@@ -5,17 +5,34 @@ import { faCaretRight as rightIcon, faCaretDown as downIcon, faFolderBlank as di
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { f, fs } from "./NumberFormat";
 
+type ReportType = "tree" | "list";
+
 export default function DifferenceDialog(props: {
   diff: TreeDiff,
   onClose: () => void
 }) {
+  const [style, setStyle] = useState<ReportType>("tree");
 
   return <>
     <div className="box">
       <h2 className="title is-size-4">Differences between '{props.diff.leftTree.name}' and '{props.diff.rightTree.name}'</h2>
-      <DifferenceTree diff={props.diff} />
-      <div className="buttons is-right">
-        <button className="button is-info is-small" onClick={() => props.onClose()}>Close</button>
+      {style === "tree" ? <DifferenceTree diff={props.diff} /> : <DifferenceList diff={props.diff} />}
+      <div className="level is-mobile">
+        <div className="level-left">
+          <div className="level-item">
+            <div className="buttons is-right has-addons">
+              <button className={`button is-small ${style === "tree" ? "is-info" : ""}`} onClick={() => setStyle("tree")}>Tree</button>
+              <button className={`button is-small ${style === "list" ? "is-info" : ""}`} onClick={() => setStyle("list")}>List</button>
+            </div>
+          </div>
+        </div>
+        <div className="level-right">
+          <div className="level-item">
+            <div className="buttons is-right">
+              <button className="button is-info is-small" onClick={() => props.onClose()}>Close</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </>;
@@ -113,6 +130,37 @@ function DifferenceTree(props: {
       </li>
       <DiffList name="/" state="both" left={props.diff.leftTree} right={props.diff.rightTree} collapsed={false} />
     </ul>
-  </div>
-    ;
+  </div>;
+}
+
+function DifferenceList(props: {
+  diff: TreeDiff
+}) {
+  return <div className="content is-fullheight">
+    <table className="table is-fullwidth is-striped">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>State</th>
+        </tr>
+      </thead>
+      <tbody>
+        <DiffRows diff={props.diff} directory={props.diff.leftTree} />
+      </tbody>
+    </table>
+  </div>;
+}
+
+function DiffRows(props: {
+  diff: TreeDiff,
+  directory: TreeDirectory
+}) {
+  return <>
+    {props.diff.leftTree.files.map(file => 
+    <tr key={props.directory.fullPath + "/" + file.name}>
+      <td>{file.name}</td>
+      <td>X</td>
+    </tr>)}
+    {props.directory.directories.map(dir => <DiffRows diff={props.diff} directory={dir} />)}
+  </>;
 }
