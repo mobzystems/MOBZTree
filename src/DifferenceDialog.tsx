@@ -18,7 +18,10 @@ export default function DifferenceDialog(props: {
   return <>
     <div className="box">
       <h2 className="title is-size-4">Differences between '{props.diff.leftTree.name}' and '{props.diff.rightTree.name}'</h2>
-      {style === 'tree' ? <DifferenceTree diff={props.diff} /> : <DifferenceList diff={props.diff} relativeRootPath={props.relativeRootPath} />}
+      {style === 'tree'
+        ? <DifferenceTree diff={props.diff} relativeRootPath={props.relativeRootPath} />
+        : <DifferenceList diff={props.diff} relativeRootPath={props.relativeRootPath} />
+      }
       <div className="level is-mobile">
         <div className="level-left">
           <div className="level-item">
@@ -27,10 +30,9 @@ export default function DifferenceDialog(props: {
               <button className={`button is-small ${style === 'list' ? 'is-info' : ''}`} onClick={() => setStyle('list')}>List</button>
             </div>
           </div>
-          {style === 'list' && <div className="level-item">
-            <div>...{Path.sep()}{props.relativeRootPath}</div>
+          <div className="level-item">
+            <div>Path: ...{Path.sep()}{props.relativeRootPath}</div>
           </div>
-          }
         </div>
         <div className="level-right">
           <div className="level-item">
@@ -72,7 +74,7 @@ function DiffList(props: {
 
   const d = mergeDirectories(props.left, props.right);
   const subdirectories = Array.from(d.entries())
-    .sort(([dirName1, ], [dirName2, ]) => dirName1.localeCompare(dirName2));
+    .sort(([dirName1,], [dirName2,]) => dirName1.localeCompare(dirName2));
 
   const style = props.state === 'both'
     ? 'light'
@@ -119,9 +121,16 @@ function DiffList(props: {
 }
 
 function DifferenceTree(props: {
-  diff: TreeDiff
+  diff: TreeDiff,
+  relativeRootPath: string
 }) {
-  return <div className="content is-fullheight">
+  const leftItem = props.diff.leftTree.entryMap.get(props.relativeRootPath);
+  const left = leftItem?.isDirectory ? leftItem as TreeDirectory : undefined;
+
+  const rightItem = props.diff.rightTree.entryMap.get(props.relativeRootPath);
+  const right = rightItem?.isDirectory ? rightItem as TreeDirectory: undefined;
+
+return <div className="content is-fullheight">
     <ul className="tree">
       <li>
         <div className="name">Name</div>
@@ -134,7 +143,7 @@ function DifferenceTree(props: {
         <div className="size">Size R</div>
         <div className="size">&plusmn; Size</div>
       </li>
-      <DiffList name="/" state="both" left={props.diff.leftTree} right={props.diff.rightTree} collapsed={false} />
+      <DiffList name="/" state="both" left={left} right={right} collapsed={false} />
     </ul>
   </div>;
 }
@@ -144,11 +153,11 @@ function DifferenceList(props: {
   relativeRootPath: string
 }) {
   return <div className="content is-fullheight">
-    <table className="table is-fullwidth is-striped">
+    <table className="table is-striped">
       <thead>
         <tr>
           <th>Name</th>
-          <th>State</th>
+          <th align="center">State</th>
         </tr>
       </thead>
       <tbody>
@@ -163,14 +172,21 @@ function DiffRows(props: {
   relativeRootPath: string
 }) {
   const changedEntries = Array.from(props.diff.diffMap.entries())
-    .filter(([key, value]) => key.startsWith(props.relativeRootPath) && value[0] !== 'unchanged')
-    .sort(([key1, ], [key2, ]) => key1.localeCompare(key2));
+    .filter(([key, value]) => 
+      // The entry is part of the relative path
+      key.startsWith(props.relativeRootPath) &&
+      // One or more of the entries is a file
+      (props.diff.leftTree.entryMap.get(key)?.isDirectory === false || props.diff.rightTree.entryMap.get(key)?.isDirectory === false) &&
+      // It's not unchanged
+      value[0] !== 'unchanged'
+    )
+    .sort(([key1,], [key2,]) => key1.localeCompare(key2));
 
   return <>
-    {changedEntries.map(([key, value]) =>
+    {changedEntries.map(([key, [state, style]]) =>
       <tr key={key}>
         <td>{key}</td>
-        <td>{value[0]}</td>
+        <td align="center"><span className={`tag ${style}`}>{state}</span></td>
       </tr>
     )}
   </>;
