@@ -277,8 +277,8 @@ Do you want to open that web page now?`
         </div>
       </div>
       <div className="main">
-        <FilePanel name="Left" path={initialLeftPath} onLoaded={setLeftTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
-        <FilePanel name="Right" path={initialRightPath} onLoaded={setRightTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
+        <FilePanel name="Left" initialPath={initialLeftPath} onLoaded={setLeftTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
+        <FilePanel name="Right" initialPath={initialRightPath} onLoaded={setRightTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
       </div>
       {/* <div className="status">
         <div className="level is-mobile">

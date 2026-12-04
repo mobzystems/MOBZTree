@@ -66,7 +66,7 @@ export interface FilterOptions {
 
 export default function FilePanel(props: {
   name: string,
-  path: string | undefined,
+  initialPath: string | undefined,
   onLoaded: (tree: FileTree | undefined) => void,
   diff: TreeDiff | undefined,
   options: FilterOptions,
@@ -76,8 +76,8 @@ export default function FilePanel(props: {
   onChangeCurrentFile: (filename: string) => void,
 }) {
   const [status, setStatus] = useState<State>(Clear);
-
-  const [lastPath, setLastPath] = useState<string | undefined>(props.path);
+  const [lastLoadedPath, setLastLoadedPath] = useState<string>();
+  const [lastRequestedCurrentDirectory, setLastRequestedCurrentDirectory] = useState(props.requestedCurrentDirectory);
   const [loadingPath, setLoadingPath] = useState<string>();
 
   // React to a change in status
@@ -90,7 +90,7 @@ export default function FilePanel(props: {
       } else if (status.state === 'loading') {
         // await sleep(1000); // Simulate a delay for testing
 
-        setLastPath(status.requestedPath);
+        setLastLoadedPath(status.requestedPath);
 
         let time = new Date().valueOf();
 
@@ -122,11 +122,21 @@ export default function FilePanel(props: {
     })();
   }, [status, props]);
 
-  /* eslint-disable @eslint-react/set-state-in-effect */
+  // Process the initial path, i.e. the path from the command line
+  // Do this ONLY ONCE (i.e. when lastLoadedPath === undefined)
+  if (props.initialPath !== lastLoadedPath) {
+    if (props.initialPath !== undefined && lastLoadedPath === undefined) {
+      // Make sure we never do this again
+      setLastLoadedPath(props.initialPath);
+      setStatus(requestedPathState(props.initialPath));
+    }
+  }
 
   // React to a change in the REQUESTED current directory, which is triggered by the other FilePanel (or the app)
-  useEffect(() => {
-    // console.info(`FilePanel '${props.name}': current directory is now '${props.currentDirectory}'`);
+  if (props.requestedCurrentDirectory !== lastRequestedCurrentDirectory) {
+    setLastRequestedCurrentDirectory(props.requestedCurrentDirectory);
+
+    // Try to match our own current directory to the requested one
     if (props.requestedCurrentDirectory !== undefined && status.state === 'loaded') {
       const entry = status.tree.entryMap.get(props.requestedCurrentDirectory);
       if (entry !== undefined) {
@@ -139,15 +149,7 @@ export default function FilePanel(props: {
         setStatus({ ...status, message: `'${props.requestedCurrentDirectory}' is not part of this tree` });
       }
     }
-  }, [props.requestedCurrentDirectory, status]);
-
-  // React to a change in the path supplied by the caller
-  useEffect(() => {
-    if (props.path !== undefined)
-      setStatus(requestedPathState(props.path));
-  }, [props.path]);
-
-  /* eslint-enable @eslint-react/set-state-in-effect */
+  }
 
   function changeDir(newDirectory: TreeDirectory) {
     if (status.state === 'loaded') {
@@ -157,7 +159,7 @@ export default function FilePanel(props: {
   }
 
   return <div className="file-panel">
-    <Heading status={status} setStatus={setStatus} onDirectoryChanged={changeDir} lastPath={lastPath} />
+    <Heading status={status} setStatus={setStatus} onDirectoryChanged={changeDir} lastPath={lastLoadedPath} />
     <div className="main">
       {status.state === 'error' && <div className="notification is-danger">{status.errorMessage}</div>}
       {status.state === 'loaded' &&
@@ -316,40 +318,6 @@ function duration(s1: number, s2: number, maxParts: number = 0): string {
     return d;
 
   return parts.slice(0, maxParts).join(', ');
-
-
-  // if (s1 > s2) {
-  //   [s1, s2] = [s2, s1];
-  // }
-
-  // const d1 = new Date(s1 * 1000);
-  // const d2 = new Date(s2 * 1000);
-
-  // let s = "";
-
-  // const y = d2.getFullYear() - d1.getFullYear();
-  // if (y === 1)
-  //   s += "1 year, ";
-  // else if (y > 1)
-  //   s += `${y} years, `;
-
-  // const m = d2.getMonth() - d1.getMonth();
-  // if (m === 1)
-  //   s += "1 month, ";
-  // else if (m > 1)
-  //   s += `${m} months, `;
-
-  // const d = d2.getMonth() - d1.getMonth();
-  // if (d === 1)
-  //   s += "1 day, ";
-  // else if (d > 1)
-  //   s += `${d} days, `;
-
-  // if (s === "")
-  //   return s;
-
-  // // Cut off last ", "
-  // return s.substring(0, s.length - 2);
 }
 
 function FileItem(props: {
