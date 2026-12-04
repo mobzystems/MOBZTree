@@ -1,6 +1,6 @@
-import { IconProp } from "@fortawesome/fontawesome-svg-core";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSquare as falseIcon, faSquareCheck as trueIcon, faEye as visibleIcon, faEyeSlash as hiddenIcon } from "@fortawesome/free-regular-svg-icons";
+import { IconProp } from '@fortawesome/fontawesome-svg-core';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faSquare as falseIcon, faSquareCheck as trueIcon, faEye as visibleIcon, faEyeSlash as hiddenIcon } from '@fortawesome/free-regular-svg-icons';
 
 export function StateIcon(props: {
   state: boolean,

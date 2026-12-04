@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from '@tauri-apps/api/core';
 import * as Path from '@tauri-apps/api/path';
 
 /**
@@ -34,7 +34,7 @@ export class TreeFile extends DiskItem {
 export class TreeDirectory extends DiskItem {
   public directories: TreeDirectory[] = [];
   public files: TreeFile[] = [];
-  public fullPath: string = "";
+  public fullPath: string = '';
 
   constructor(public parentDirectory: TreeDirectory | undefined, name: string, size: number, modifiedTime: number) {
     super(name, size, modifiedTime, true);
@@ -56,8 +56,9 @@ export class TreeDirectory extends DiskItem {
     let entries: DirEntry[];
     
     try {
-      entries = await invoke<DirEntry[]>("read_directory", { path: this.fullPath });
+      entries = await invoke<DirEntry[]>('read_directory', { path: this.fullPath });
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     catch (e: any) {
       // Handle error case
       throw new Error(e.toString());
@@ -78,6 +79,7 @@ export class TreeDirectory extends DiskItem {
         this.directories.push(directory);
         this.size += directory.size;
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       catch (e: any) {
         console.error(`Skipping directory ${directory.name} because ${e.toString()}`)
       }
@@ -119,12 +121,12 @@ export class FileTree extends TreeDirectory {
 
     function mapEntries(directory: TreeDirectory) {
       // Add all files with a RELATIVE path
-      for (let file of directory.files) {
+      for (const file of directory.files) {
         const fullName = directory.fullPath + Path.sep() + file.name;
         tree.entryMap.set(tree.relativePath(fullName), file);
       }
       // Then all subdirectories
-      for (let dir of directory.directories) {
+      for (const dir of directory.directories) {
         const fullName = directory.fullPath + Path.sep() + dir.name;
         tree.entryMap.set(tree.relativePath(fullName), dir);
         // Then add all subdirectories
@@ -133,7 +135,7 @@ export class FileTree extends TreeDirectory {
     }
 
     // Add the root first
-    tree.entryMap.set("", tree);
+    tree.entryMap.set('', tree);
     // Then add the rest of the tree
     mapEntries(tree);
 

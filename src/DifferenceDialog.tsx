@@ -1,30 +1,36 @@
-import { useState } from "react";
-import { TreeDirectory } from "./FileTree";
-import { TreeDiff } from "./TreeDiff";
-import { faCaretRight as rightIcon, faCaretDown as downIcon, faFolderBlank as directoryIcon } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { f, fs } from "./NumberFormat";
+import { useState } from 'react';
+import { TreeDirectory } from './FileTree';
+import { TreeDiff } from './TreeDiff';
+import { faCaretRight as rightIcon, faCaretDown as downIcon, faFolderBlank as directoryIcon } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { f, fs } from './NumberFormat';
+import * as Path from '@tauri-apps/api/path';
 
-type ReportType = "tree" | "list";
+type ReportType = 'tree' | 'list';
 
 export default function DifferenceDialog(props: {
   diff: TreeDiff,
+  relativeRootPath: string,
   onClose: () => void
 }) {
-  const [style, setStyle] = useState<ReportType>("tree");
+  const [style, setStyle] = useState<ReportType>('tree');
 
   return <>
     <div className="box">
       <h2 className="title is-size-4">Differences between '{props.diff.leftTree.name}' and '{props.diff.rightTree.name}'</h2>
-      {style === "tree" ? <DifferenceTree diff={props.diff} /> : <DifferenceList diff={props.diff} />}
+      {style === 'tree' ? <DifferenceTree diff={props.diff} /> : <DifferenceList diff={props.diff} relativeRootPath={props.relativeRootPath} />}
       <div className="level is-mobile">
         <div className="level-left">
           <div className="level-item">
             <div className="buttons is-right has-addons">
-              <button className={`button is-small ${style === "tree" ? "is-info" : ""}`} onClick={() => setStyle("tree")}>Tree</button>
-              <button className={`button is-small ${style === "list" ? "is-info" : ""}`} onClick={() => setStyle("list")}>List</button>
+              <button className={`button is-small ${style === 'tree' ? 'is-info' : ''}`} onClick={() => setStyle('tree')}>Tree</button>
+              <button className={`button is-small ${style === 'list' ? 'is-info' : ''}`} onClick={() => setStyle('list')}>List</button>
             </div>
           </div>
+          {style === 'list' && <div className="level-item">
+            <div>...{Path.sep()}{props.relativeRootPath}</div>
+          </div>
+          }
         </div>
         <div className="level-right">
           <div className="level-item">
@@ -37,7 +43,7 @@ export default function DifferenceDialog(props: {
     </div>
   </>;
 }
-type UniqueState = "both" | "leftOnly" | "rightOnly";
+type UniqueState = 'both' | 'leftOnly' | 'rightOnly';
 
 function DiffList(props: {
   name: string,
@@ -52,13 +58,13 @@ function DiffList(props: {
   function mergeDirectories(left: TreeDirectory | undefined, right: TreeDirectory | undefined) {
     const map = new Map<string, UniqueState>();
     if (left)
-      left.directories.forEach(dir => map.set(dir.name, "leftOnly"));
+      left.directories.forEach(dir => map.set(dir.name, 'leftOnly'));
     if (right) {
       right.directories.forEach(dir => {
         if (map.has(dir.name))
-          map.set(dir.name, "both");
+          map.set(dir.name, 'both');
         else
-          map.set(dir.name, "rightOnly");
+          map.set(dir.name, 'rightOnly');
       });
     }
     return map;
@@ -66,15 +72,15 @@ function DiffList(props: {
 
   const d = mergeDirectories(props.left, props.right);
   const subdirectories = Array.from(d.entries())
-    .sort(([dirName1, _state1], [dirName2, _state2]) => dirName1.localeCompare(dirName2));
+    .sort(([dirName1, ], [dirName2, ]) => dirName1.localeCompare(dirName2));
 
-  const style = props.state === "both"
-    ? "light"
-    : props.state === "leftOnly"
-      ? "success"
-      : "danger";
+  const style = props.state === 'both'
+    ? 'light'
+    : props.state === 'leftOnly'
+      ? 'success'
+      : 'danger';
 
-  return <li className={collapsed ? "collapsed" : undefined}>
+  return <li className={collapsed ? 'collapsed' : undefined}>
     <>
       <div>
         <span className="icon-text">
@@ -88,13 +94,13 @@ function DiffList(props: {
         <span className="name">{props.name}</span>
       </div>
       <div className={`state tag is-${style}`}>{props.state}</div>
-      <div className="size">{props.left && props.left.directories.length !== 0 ? props.left.directories.length : "-"}</div>
-      <div className="size">{props.left && props.left.files.length !== 0 ? props.left.files.length : "-"}</div>
-      <div className="size">{props.left ? f(props.left.size) : "-"}</div>
-      <div className="size">{props.right && props.right.directories.length !== 0 ? props.right.directories.length : "-"}</div>
-      <div className="size">{props.right && props.right.files.length !== 0 ? props.right.files.length : "-"}</div>
-      <div className="size">{props.right ? f(props.right.size) : "-"}</div>
-      <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fs(props.right.size - props.left.size) : "-"}</div>
+      <div className="size">{props.left && props.left.directories.length !== 0 ? props.left.directories.length : '-'}</div>
+      <div className="size">{props.left && props.left.files.length !== 0 ? props.left.files.length : '-'}</div>
+      <div className="size">{props.left ? f(props.left.size) : '-'}</div>
+      <div className="size">{props.right && props.right.directories.length !== 0 ? props.right.directories.length : '-'}</div>
+      <div className="size">{props.right && props.right.files.length !== 0 ? props.right.files.length : '-'}</div>
+      <div className="size">{props.right ? f(props.right.size) : '-'}</div>
+      <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fs(props.right.size - props.left.size) : '-'}</div>
     </>
     {
       !collapsed && <ul>
@@ -134,7 +140,8 @@ function DifferenceTree(props: {
 }
 
 function DifferenceList(props: {
-  diff: TreeDiff
+  diff: TreeDiff,
+  relativeRootPath: string
 }) {
   return <div className="content is-fullheight">
     <table className="table is-fullwidth is-striped">
@@ -145,7 +152,7 @@ function DifferenceList(props: {
         </tr>
       </thead>
       <tbody>
-        <DiffRows diff={props.diff} directory={props.diff.leftTree} />
+        <DiffRows diff={props.diff} relativeRootPath={props.relativeRootPath} />
       </tbody>
     </table>
   </div>;
@@ -153,14 +160,18 @@ function DifferenceList(props: {
 
 function DiffRows(props: {
   diff: TreeDiff,
-  directory: TreeDirectory
+  relativeRootPath: string
 }) {
+  const changedEntries = Array.from(props.diff.diffMap.entries())
+    .filter(([key, value]) => key.startsWith(props.relativeRootPath) && value[0] !== 'unchanged')
+    .sort(([key1, ], [key2, ]) => key1.localeCompare(key2));
+
   return <>
-    {props.diff.leftTree.files.map(file => 
-    <tr key={props.directory.fullPath + "/" + file.name}>
-      <td>{file.name}</td>
-      <td>X</td>
-    </tr>)}
-    {props.directory.directories.map(dir => <DiffRows diff={props.diff} directory={dir} />)}
+    {changedEntries.map(([key, value]) =>
+      <tr key={key}>
+        <td>{key}</td>
+        <td>{value[0]}</td>
+      </tr>
+    )}
   </>;
 }

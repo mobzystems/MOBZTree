@@ -6,7 +6,7 @@ export class Version {
   public revision: number;
 
   constructor(versionString: string) {
-    let [major, minor, revision] = versionString.split('.');
+    const [major, minor, revision] = versionString.split('.');
     this.major = parseInt(major);
     this.minor = parseInt(minor);
     this.revision = parseInt(revision);
@@ -33,7 +33,9 @@ export async function getUpdateVersion(name: string): Promise<Version | undefine
     const version = new Version(versionString);
     return version;
   }
-  catch (_e: any) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  catch (e: any) {
+    console.error(`Update error: ${e}`)
     return undefined;
   }
 }

@@ -1,8 +1,8 @@
-import { ReactElement, useEffect, useRef, useState } from "react";
+import { ReactElement, useEffect, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import * as Path from '@tauri-apps/api/path';
-import { TreeDirectory, FileTree, TreeFile } from "./FileTree";
-import { TreeDiff } from "./TreeDiff";
+import { TreeDirectory, FileTree, TreeFile } from './FileTree';
+import { TreeDiff } from './TreeDiff';
 import {
   faSync as refreshIcon,
   faHome as homeIcon,
@@ -10,11 +10,11 @@ import {
   faArrowUp as upIcon,
   faFolderBlank as directoryIcon,
   faFileArchive as fileIcon
-} from "@fortawesome/free-solid-svg-icons";
-import { faFolderOpen as openIcon } from "@fortawesome/free-regular-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { f, fs } from "./NumberFormat"
-import { Duration } from "./DateTime";
+} from '@fortawesome/free-solid-svg-icons';
+import { faFolderOpen as openIcon } from '@fortawesome/free-regular-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { f, fs } from './NumberFormat'
+import { Duration } from './DateTime';
 
 // The minimum time between state updates when loading directoy trees
 const MIN_TIME_BETWEEN_UPDATES = 500;
@@ -28,17 +28,17 @@ const MIN_TIME_BETWEEN_UPDATES = 500;
 // variables for that state.
 
 type ClearState = {
-  state: "clear";
+  state: 'clear';
 };
 
 type LoadingState = {
-  state: "loading";
+  state: 'loading';
   requestedPath: string;
   cancel: boolean;
 };
 
 type LoadedState = {
-  state: "loaded";
+  state: 'loaded';
   path: string;
   tree: FileTree,
   currentDirectory: TreeDirectory,
@@ -46,15 +46,15 @@ type LoadedState = {
 };
 
 type ErrorState = {
-  state: "error";
+  state: 'error';
   errorPath: string;
   errorMessage: string;
 };
 
 type State = ClearState | LoadingState | LoadedState | ErrorState;
 
-const Clear: ClearState = { state: "clear" };
-const requestedPathState = (path: string): LoadingState => ({ state: "loading", requestedPath: path, cancel: false });
+const Clear: ClearState = { state: 'clear' };
+const requestedPathState = (path: string): LoadingState => ({ state: 'loading', requestedPath: path, cancel: false });
 
 export interface FilterOptions {
   showUnchanged: boolean;
@@ -77,7 +77,7 @@ export default function FilePanel(props: {
 }) {
   const [status, setStatus] = useState<State>(Clear);
 
-  const [lastPath, setlastPath] = useState<string | undefined>(props.path);
+  const [lastPath, setLastPath] = useState<string | undefined>(props.path);
   const [loadingPath, setLoadingPath] = useState<string>();
 
   // React to a change in status
@@ -85,12 +85,12 @@ export default function FilePanel(props: {
     console.info(`FilePanel '${props.name}': status changed to '${status.state}'`);
 
     (async function () {
-      if (status.state === "clear") {
+      if (status.state === 'clear') {
         props.onLoaded(undefined);
-      } else if (status.state === "loading") {
+      } else if (status.state === 'loading') {
         // await sleep(1000); // Simulate a delay for testing
 
-        setlastPath(status.requestedPath);
+        setLastPath(status.requestedPath);
 
         let time = new Date().valueOf();
 
@@ -106,29 +106,32 @@ export default function FilePanel(props: {
             return status.cancel;
           });
           if (status.cancel)
-            throw new Error("Loading was cancelled");
+            throw new Error('Loading was cancelled');
 
-          setStatus({ state: "loaded", path: status.requestedPath, tree: tree, currentDirectory: tree, message: undefined })
+          setStatus({ state: 'loaded', path: status.requestedPath, tree: tree, currentDirectory: tree, message: undefined })
           props.onLoaded(tree);
         }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         catch (e: any) {
           // Handle error case
-          setStatus({ state: "error", errorPath: status.requestedPath, errorMessage: ("message" in e ? e.message : e.toString()) })
+          setStatus({ state: 'error', errorPath: status.requestedPath, errorMessage: ('message' in e ? e.message : e.toString()) })
         }
         // } else if (status.state === "loaded") {
         //   status.currentDirectory = status.tree;
       }
     })();
-  }, [status]);
+  }, [status, props]);
+
+  /* eslint-disable @eslint-react/set-state-in-effect */
 
   // React to a change in the REQUESTED current directory, which is triggered by the other FilePanel (or the app)
   useEffect(() => {
     // console.info(`FilePanel '${props.name}': current directory is now '${props.currentDirectory}'`);
-    if (props.requestedCurrentDirectory !== undefined && status.state === "loaded") {
+    if (props.requestedCurrentDirectory !== undefined && status.state === 'loaded') {
       const entry = status.tree.entryMap.get(props.requestedCurrentDirectory);
       if (entry !== undefined) {
-        if (entry instanceof TreeDirectory) {
-          setStatus({ ...status, currentDirectory: entry as TreeDirectory, message: undefined });
+        if (entry.isDirectory) {
+          setStatus((s) => ({ ...s, currentDirectory: entry as TreeDirectory, message: undefined }));
         } else {
           setStatus({ ...status, message: `'${props.requestedCurrentDirectory}' is a file in this tree` });
         }
@@ -136,7 +139,7 @@ export default function FilePanel(props: {
         setStatus({ ...status, message: `'${props.requestedCurrentDirectory}' is not part of this tree` });
       }
     }
-  }, [props.requestedCurrentDirectory]);
+  }, [props.requestedCurrentDirectory, status]);
 
   // React to a change in the path supplied by the caller
   useEffect(() => {
@@ -144,8 +147,10 @@ export default function FilePanel(props: {
       setStatus(requestedPathState(props.path));
   }, [props.path]);
 
+  /* eslint-enable @eslint-react/set-state-in-effect */
+
   function changeDir(newDirectory: TreeDirectory) {
-    if (status.state === "loaded") {
+    if (status.state === 'loaded') {
       setStatus({ ...status, currentDirectory: newDirectory });
       props.onChangeCurrentDirectory(status.tree.relativePath(newDirectory.fullPath));
     }
@@ -154,8 +159,8 @@ export default function FilePanel(props: {
   return <div className="file-panel">
     <Heading status={status} setStatus={setStatus} onDirectoryChanged={changeDir} lastPath={lastPath} />
     <div className="main">
-      {status.state === "error" && <div className="notification is-danger">{status.errorMessage}</div>}
-      {status.state === "loaded" &&
+      {status.state === 'error' && <div className="notification is-danger">{status.errorMessage}</div>}
+      {status.state === 'loaded' &&
         <table className="table is-striped is-narrow is-fullwidth nowrap">
           <thead>
             <tr>
@@ -226,18 +231,18 @@ function DirectoryItem(props: {
 }) {
   const relativePath = props.tree.relativePath(props.directory.fullPath);
   const diffState = props.diff?.diffMap.get(relativePath);
-  const status = (diffState && <div className={`tag ${diffState[1]}`}>{diffState[0]}</div>) || "-";
+  const status = (diffState && <div className={`tag ${diffState[1]}`}>{diffState[0]}</div>) || '-';
 
-  const [text, _style] = diffState === undefined ? [undefined, undefined] : diffState;
+  const [text,] = diffState === undefined ? [undefined, undefined] : diffState;
 
   const companion = props.diff?.getCompanion(props.tree, relativePath);
 
   if (text !== undefined) {
-    if (text === "unchanged" && props.options.showUnchanged === false)
+    if (text === 'unchanged' && props.options.showUnchanged === false)
       return undefined;
-    if (text === "changed" && props.options.showChanged == false)
+    if (text === 'changed' && props.options.showChanged == false)
       return undefined;
-    if (text === "extra" && props.options.showExtra == false)
+    if (text === 'extra' && props.options.showExtra == false)
       return undefined;
   }
 
@@ -256,11 +261,11 @@ function DirectoryItem(props: {
     </td>
     <td align="center">{status}</td>
     <td align="right">{f(props.directory.size)}</td>
-    {props.options.compareSize && 
+    {props.options.compareSize &&
       <td align="center">
         {
-          companion && 
-          companion.isDirectory && 
+          companion &&
+          // companion.isDirectory && 
           props.directory.size !== companion.size &&
           <DiffSpan text={fs(props.directory.size - companion.size)} />
         }
@@ -305,12 +310,12 @@ function duration(s1: number, s2: number, maxParts: number = 0): string {
   const d = Duration.fromSeconds(Math.abs(s2 - s1)).toHmsString(true);
   if (maxParts === 0)
     return d;
-  
-  const parts = d.split(", ");
+
+  const parts = d.split(', ');
   if (parts.length <= maxParts)
     return d;
 
-  return parts.slice(0, maxParts).join(", ");
+  return parts.slice(0, maxParts).join(', ');
 
 
   // if (s1 > s2) {
@@ -366,15 +371,15 @@ function FileItem(props: {
   const relativePath = props.tree.relativePath(props.directoryPath + Path.sep() + props.file.name);
   const diffMap = props.diff?.diffMap.get(relativePath);
   const [text, style] = diffMap === undefined ? [undefined, undefined] : diffMap;
-  const status = (style !== undefined && <div className={`tag ${style}`}>{text}</div>) || "-";
+  const status = (style !== undefined && <div className={`tag ${style}`}>{text}</div>) || '-';
 
-  const currentFile = useRef(null);
+  const currentFileRef = useRef(null);
 
   const companion = props.diff?.getCompanion(props.tree, relativePath);
-  let extraSizeStatus: string = "";
-  let extraTimeStatus: string = "";
+  let extraSizeStatus: string = '';
+  let extraTimeStatus: string = '';
 
-  if (companion !== undefined && !companion.isDirectory) {
+  if (companion !== undefined) {
     const otherFile = companion as TreeFile;
 
     if (props.options.compareSize) {
@@ -395,15 +400,15 @@ function FileItem(props: {
   // Scroll the selected element into view, but only if we are the current file
   // and we're not selected yet
   useEffect(() => {
-    if (props.selectedFilename === props.file.name && currentFile.current !== null) {
+    if (props.selectedFilename === props.file.name && currentFileRef.current !== null) {
       if (!selected) {
-        (currentFile.current as Element).scrollIntoView();
+        (currentFileRef.current as Element).scrollIntoView();
         setSelected(true);
       }
     } else {
       setSelected(false);
     }
-  }, [props.selectedFilename, selected]);
+  }, [props.selectedFilename, props.file.name, selected]);
 
   // Notify others that we have selected ourselves
   function selectFileName(filename: string) {
@@ -414,15 +419,15 @@ function FileItem(props: {
 
   if (text !== undefined) {
     // Suppress showing files that were filtered out
-    if (text === "unchanged" && props.options.showUnchanged === false)
+    if (text === 'unchanged' && props.options.showUnchanged === false)
       return undefined;
-    if (text === "changed" && props.options.showChanged == false)
+    if (text === 'changed' && props.options.showChanged == false)
       return undefined;
-    if (text === "extra" && props.options.showExtra == false)
+    if (text === 'extra' && props.options.showExtra == false)
       return undefined;
   }
 
-  return <tr className={isSelected ? "is-selected" : ""} onClick={() => selectFileName(props.file.name)} ref={currentFile}>
+  return <tr className={isSelected ? 'is-selected' : ''} onClick={() => selectFileName(props.file.name)} ref={currentFileRef}>
     <td>
       <span className="icon-text">
         <span className="icon has-text-info">
@@ -435,7 +440,7 @@ function FileItem(props: {
     </td>
     <td align="center">{status}</td>
     <td align="right">{f(props.file.size)}</td>
-    {props.options.compareSize && <td align="center">{extraSizeStatus !== "" && <DiffSpan text={extraSizeStatus} />}</td>}
+    {props.options.compareSize && <td align="center">{extraSizeStatus !== '' && <DiffSpan text={extraSizeStatus} />}</td>}
     <td>{new Date(props.file.modifiedTime * 1000).toLocaleString()}</td>
     {props.options.compareTime && <td align="center">{extraTimeStatus && <DiffSpan text={extraTimeStatus} />}</td>}
   </tr>
@@ -455,7 +460,7 @@ function Heading(props: {
   let buttons: ReactElement;
 
   function openPath() {
-    open({ title: "Open directory", directory: true, defaultPath: props.lastPath })
+    open({ title: 'Open directory', directory: true, defaultPath: props.lastPath })
       .then((selectedPath) => {
         if (selectedPath) {
           props.setStatus(requestedPathState(selectedPath))
@@ -468,37 +473,37 @@ function Heading(props: {
       props.setStatus(Clear);
     } else {
       props.setStatus({ ...(props.status as LoadedState), currentDirectory: newDirectory });
-      if (props.status.state === "loaded") {
+      if (props.status.state === 'loaded') {
         props.onDirectoryChanged(newDirectory);
       }
     }
   }
 
   switch (props.status.state) {
-    case "clear":
+    case 'clear':
       heading = <div className="level-item">
         <a href="#"
           onClick={e => { e.preventDefault(); openPath(); }}
         >Open a directory</a>&nbsp;to get started
       </div>;
-      buttons = <button className={`button is-small is-primary`}
+      buttons = <button className={'button is-small is-primary'}
         title="Open an directory tree"
         onClick={() => openPath()}
       >
         <span className="icon is-small"><FontAwesomeIcon icon={openIcon} /></span>
       </button>;
       break;
-    case "loading":
+    case 'loading':
       heading = <span className="is-italic">Loading. Press Cancel to interrupt.</span>;
       buttons = <button className="button is-warning"
         title="Cancel loading the directory tree"
         disabled={props.status.cancel}
         onClick={() => (props.status as LoadingState).cancel = true}
       >
-        {props.status.cancel ? "Cancelled" : "Cancel"}
+        {props.status.cancel ? 'Cancelled' : 'Cancel'}
       </button>
       break;
-    case "loaded":
+    case 'loaded':
       heading = <>
         <h2 className="title is-marginless is-size-5" title={props.status.tree.rootPath}>{props.status.tree.name}</h2>
         {/* <p className="help subtitle">{props.status.tree.rootPath}</p> */}
@@ -532,9 +537,9 @@ function Heading(props: {
         </button>
       </>;
       break;
-    case "error":
+    case 'error':
       heading = <span className="has-text-danger">{props.status.errorPath}</span>;
-      buttons = <button className={`button is-small is-primary`} onClick={() => openPath()}>
+      buttons = <button className={'button is-small is-primary'} onClick={() => openPath()}>
         <span className="icon is-small"><FontAwesomeIcon icon={openIcon} /></span>
       </button>;
   }
@@ -555,7 +560,7 @@ function Heading(props: {
 
 function StatusBar(props: { status: State, loadingPath: string | undefined }) {
   switch (props.status.state) {
-    case "clear":
+    case 'clear':
       return <div className="level is-mobile">
         <div className="level-left">
           <div className="level-item">
@@ -563,9 +568,9 @@ function StatusBar(props: { status: State, loadingPath: string | undefined }) {
           </div>
         </div>
       </div>;
-    case "loading":
+    case 'loading':
       return <span className="is-italic is-float-right nowrap">{props.loadingPath ?? props.status.requestedPath}...</span>
-    case "loaded":
+    case 'loaded':
       return <div className="level is-mobile">
         <div className="level-left">
           <div className="level-item">
@@ -582,7 +587,7 @@ function StatusBar(props: { status: State, loadingPath: string | undefined }) {
           </div>
         </div>
       </div>;
-    case "error":
+    case 'error':
       return <span className="has-text-danger">There was an error loading the directory</span>
   }
 }

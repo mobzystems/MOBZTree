@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import "./App.scss";
+import { useEffect, useMemo, useState } from 'react';
+import './App.scss';
 
-import { faMoon as darkThemeIcon, faSun as lightThemeIcon, faClock as timeIcon, faCircleUp as updateIcon } from "@fortawesome/free-regular-svg-icons";
-import { faRuler as sizeIcon, faChartLine as reportIcon } from "@fortawesome/free-solid-svg-icons";
+import { faMoon as darkThemeIcon, faSun as lightThemeIcon, faClock as timeIcon, faCircleUp as updateIcon } from '@fortawesome/free-regular-svg-icons';
+import { faRuler as sizeIcon, faChartLine as reportIcon } from '@fortawesome/free-solid-svg-icons';
 
 import * as tauriApp from '@tauri-apps/api/app';
 import * as tauriWindow from '@tauri-apps/api/window';
@@ -10,14 +10,14 @@ import * as tauriCli from '@tauri-apps/plugin-cli';
 import * as tauriOs from '@tauri-apps/plugin-os';
 import * as tauriOpen from '@tauri-apps/plugin-opener';
 
-import FilePanel, { FilterOptions } from "./FilePanel";
-import { FileTree } from "./FileTree";
-import { TreeDiff } from "./TreeDiff";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { VisibleIcon } from "./CheckBoxIcon";
-import DifferenceDialog from "./DifferenceDialog";
+import FilePanel, { FilterOptions } from './FilePanel';
+import { FileTree } from './FileTree';
+import { TreeDiff } from './TreeDiff';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { VisibleIcon } from './CheckBoxIcon';
+import DifferenceDialog from './DifferenceDialog';
 
-import { Version, getUpdateVersion } from "./update";
+import { Version, getUpdateVersion } from './update';
 
 interface Info {
   arch: string;
@@ -93,26 +93,26 @@ ${updateUrl}
 
 Do you want to open that web page now?`
     )) {
-      tauriOpen.openUrl(updateUrl + "#download");
+      tauriOpen.openUrl(updateUrl + '#download');
     }
   }
 
   // Update the DOM when the theme changes
   useEffect(() => {
-    document.getElementsByTagName("html")[0].setAttribute("data-theme", isDarkTheme ? "dark" : "light");
-    tauriWindow.getCurrentWindow().setTheme(isDarkTheme ? "dark" : "light")
+    document.getElementsByTagName('html')[0].setAttribute('data-theme', isDarkTheme ? 'dark' : 'light');
+    tauriWindow.getCurrentWindow().setTheme(isDarkTheme ? 'dark' : 'light')
   }, [isDarkTheme]);
 
   // This hook runs on startup:
   useEffect(() => {
-    console.info("Initializing app");
+    console.info('Initializing app');
 
     const appWindow = tauriWindow.getCurrentWindow();
 
     function applyTheme(theme: tauriWindow.Theme | null) {
-      console.info("Theme changed");
+      console.info('Theme changed');
       if (theme !== null) {
-        if (theme === "dark")
+        if (theme === 'dark')
           setIsDarkTheme(true);
         else
           setIsDarkTheme(false);
@@ -150,8 +150,9 @@ Do you want to open that web page now?`
           setHelpMessage(matches.args.help.value as string);
         }
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       catch (e: any) {
-        setHelpMessage(typeof (e) === "string" ? e : "message" in e ? e.message : e.toString());
+        setHelpMessage(typeof (e) === 'string' ? e : 'message' in e ? e.message : e.toString());
       }
 
       setInfo({
@@ -175,16 +176,16 @@ Do you want to open that web page now?`
 
     // Return a function that unlistens everything
     return () => {
-      console.info("App: cleanup");
+      console.info('App: cleanup');
       themeUnlisten.then((unlisten) => {
         unlisten();
-        console.info("Unlistened theme change");
+        console.info('Unlistened theme change');
       });
     }
   }, []);
 
-  let infoString = info === undefined
-    ? ""
+  const infoString = info === undefined
+    ? ''
     : ` on ${info.type}/${info.family} [${info.arch}] (${info.platform} v${info.version}) - ${info.locale}`;
 
   return <>
@@ -198,24 +199,24 @@ Do you want to open that web page now?`
         <div className="level-right">
           <div className="level-item">
             <div className="buttons are-small has-addons">
-              <button className={`button ${isDarkTheme ? "is-dark" : "is-light"}`}
+              <button className={`button ${isDarkTheme ? 'is-dark' : 'is-light'}`}
                 onClick={() => setIsDarkTheme(!isDarkTheme)} title="Switch dark/light mode">
                 <span className="icon">
                   <FontAwesomeIcon icon={isDarkTheme ? darkThemeIcon : lightThemeIcon} />
                 </span>
-                <span>{isDarkTheme ? "Dark" : "Light"}</span>
+                <span>{isDarkTheme ? 'Dark' : 'Light'}</span>
               </button>
             </div>
           </div>
           <div className="level-item">
             <div className="buttons are-small has-addons">
-              <button className={`button is-info ${!compareSize ? "is-light" : ""}`} onClick={() => setCompareSize(!compareSize)} title="Compare files by size">
+              <button className={`button is-info ${!compareSize ? 'is-light' : ''}`} onClick={() => setCompareSize(!compareSize)} title="Compare files by size">
                 <span className="icon">
                   <FontAwesomeIcon icon={sizeIcon} />
                 </span>
                 <span>Size</span>
               </button>
-              <button className={`button is-info ${!compareTime ? "is-light" : ""}`} onClick={() => setCompareTime(!compareTime)} title="Compare files by time">
+              <button className={`button is-info ${!compareTime ? 'is-light' : ''}`} onClick={() => setCompareTime(!compareTime)} title="Compare files by time">
                 <span className="icon">
                   <FontAwesomeIcon icon={timeIcon} />
                 </span>
@@ -225,15 +226,15 @@ Do you want to open that web page now?`
           </div>
           <div className="level-item">
             <div className="buttons are-small has-addons">
-              <button className={`button ${!showUnchanged ? "is-light" : "is-dark"}`} onClick={() => setShowUnchanged(!showUnchanged)} title="Show/Hide unchanged files">
+              <button className={`button ${!showUnchanged ? 'is-light' : 'is-dark'}`} onClick={() => setShowUnchanged(!showUnchanged)} title="Show/Hide unchanged files">
                 <VisibleIcon state={showUnchanged} />
                 <span>Unchanged</span>
               </button>
-              <button className={`button is-warning ${!showChanged ? "is-light" : ""}`} onClick={() => setShowChanged(!showChanged)} title="Show/Hide changed files">
+              <button className={`button is-warning ${!showChanged ? 'is-light' : ''}`} onClick={() => setShowChanged(!showChanged)} title="Show/Hide changed files">
                 <VisibleIcon state={showChanged} />
                 <span>Changed</span>
               </button>
-              <button className={`button is-success ${!showExtra ? "is-light" : ""}`} onClick={() => setShowExtra(!showExtra)} title="Show/Hide extra files">
+              <button className={`button is-success ${!showExtra ? 'is-light' : ''}`} onClick={() => setShowExtra(!showExtra)} title="Show/Hide extra files">
                 <VisibleIcon state={showExtra} />
                 <span>Extra</span>
               </button>
@@ -279,31 +280,29 @@ Do you want to open that web page now?`
         <FilePanel name="Left" path={initialLeftPath} onLoaded={setLeftTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
         <FilePanel name="Right" path={initialRightPath} onLoaded={setRightTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
       </div>
-      {false &&
-        <div className="status">
-          <div className="level is-mobile">
-            <div className="level-left">
-              <div>
-                <div className="buttons are-small">
-                  <button className="button is-warning">Button 1</button>
-                  <button className="button is-danger">Button 2</button>
-                </div>
-              </div>
-            </div>
-            <div className="level-right">
-              <div className="level-item">
-                <span>MOBZTree v{version?.asString()} by <a target="_blank">MOBZystems, Home of Tools</a></span>
+      {/* <div className="status">
+        <div className="level is-mobile">
+          <div className="level-left">
+            <div>
+              <div className="buttons are-small">
+                <button className="button is-warning">Button 1</button>
+                <button className="button is-danger">Button 2</button>
               </div>
             </div>
           </div>
+          <div className="level-right">
+            <div className="level-item">
+              <span>MOBZTree v{version?.asString()} by <a target="_blank">MOBZystems, Home of Tools</a></span>
+            </div>
+          </div>
         </div>
-      }
+      </div> */}
     </div>
     {reportDialogVisible && diff &&
       <div className="modal is-active is-fullheight is-fullwidth">
         <div className="modal-background"></div>
         <div className="modal-content">
-          <DifferenceDialog diff={diff} onClose={() => setReportDialogVisible(false)} />
+          <DifferenceDialog diff={diff} relativeRootPath={currentDirectory ?? ''} onClose={() => setReportDialogVisible(false)} />
         </div>
         <button className="modal-close is-large" aria-label="close" onClick={() => setReportDialogVisible(false)}></button>
       </div>}

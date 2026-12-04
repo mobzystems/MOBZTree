@@ -5,5 +5,5 @@ export function f(n: number) {
 }
 
 export function fs(n: number) {
-  return n >= 0 ? "+" + formatter.format(n) : formatter.format(n);
+  return n >= 0 ? '+' + formatter.format(n) : formatter.format(n);
 }

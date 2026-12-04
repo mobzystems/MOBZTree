@@ -1,8 +1,8 @@
-import { DiskItem, FileTree, TreeDirectory } from "./FileTree";
+import { DiskItem, FileTree, TreeDirectory } from './FileTree';
 import * as Path from '@tauri-apps/api/path';
 
 // The result of a comparison of two items cen be one of these
-export type DiffType = "unchanged" | "changed" | "extra" | "???";
+export type DiffType = 'unchanged' | 'changed' | 'extra' | '???';
 
 export class TreeDiff {
   public diffMap = new Map<string, [DiffType, string]>();
@@ -17,11 +17,11 @@ export class TreeDiff {
 
     // Item appears in left tree only
     if (leftItem !== undefined && rightItem === undefined)
-      return ["extra", "is-success"];
+      return ['extra', 'is-success'];
 
     // Right tree only
     else if (leftItem === undefined && rightItem !== undefined)
-      return ["extra", "is-success"];
+      return ['extra', 'is-success'];
 
     // Both items are undefined - that's an error
     else if (leftItem === undefined && rightItem === undefined)
@@ -39,16 +39,16 @@ export class TreeDiff {
           (!compareTime || leftItem.modifiedTime === rightItem.modifiedTime) &&
           (!compareSize || leftItem.size === rightItem.size)
         )
-          return ["unchanged", "is-white"];
+          return ['unchanged', 'is-white'];
         else
-          return ["changed", "is-warning"];
+          return ['changed', 'is-warning'];
       } else if (!leftIsFile && !rightIsFile) {
         // Handle directories. In this phase, we just return "unchanged"
         // because the directory is present in both trees
-        return ["unchanged", "is-white"];
+        return ['unchanged', 'is-white'];
       } else
         // One file, one directory
-        return ["extra", "is-success"];
+        return ['extra', 'is-success'];
     }
 
     throw new Error(`Unhandled case in TreeDiff.ts comparing '${path}'`);
@@ -60,29 +60,29 @@ export class TreeDiff {
     let changedCount = 0;
     let extraCount = 0;
 
-    for (let file of directory.files) {
+    for (const file of directory.files) {
       const relativePath = tree.relativePath(directory.fullPath + Path.sep() + file.name);
       if (!diffs.has(relativePath)) {
         const state = this.getState(tree, otherTree, relativePath, compareSize, compareTime);
         diffs.set(relativePath, state);
         switch (state[0]) {
-          case "unchanged":
+          case 'unchanged':
             unchangedCount++;
             break;
-          case "changed":
+          case 'changed':
             changedCount++;
             break;
-          case "extra":
+          case 'extra':
             extraCount++;
             break;
-          case "???":
+          case '???':
             break;
         }
       }
     }
 
     // Then process all subdirectories
-    for (let dir of directory.directories) {
+    for (const dir of directory.directories) {
       const relativePath = tree.relativePath(dir.fullPath);
       const [unchanged, changed, extra] = this.processDir(diffs, dir, tree, otherTree, compareSize, compareTime);
 
@@ -90,9 +90,9 @@ export class TreeDiff {
       let state = this.getState(tree, otherTree, relativePath, false, false);
 
       // Amend the state from unchanged to changed if we hae any differences:
-      if (state[0] === "unchanged") {
+      if (state[0] === 'unchanged') {
         if (changed + extra !== 0) {
-          state = ["changed", "is-warning"];
+          state = ['changed', 'is-warning'];
           // ALWAYS register the change in state:
           diffs.set(relativePath, state);
         }
@@ -105,9 +105,9 @@ export class TreeDiff {
 
       // Count this difference fo the return valuue
       switch (state[0]) {
-        case "unchanged": unchangedCount++; break;
-        case "changed": changedCount++; break;
-        case "extra": extraCount++; break;
+        case 'unchanged': unchangedCount++; break;
+        case 'changed': changedCount++; break;
+        case 'extra': extraCount++; break;
       }
 
       extraCount += extra;
@@ -132,16 +132,24 @@ export class TreeDiff {
     return diffs;
   }
 
-  getCompanion(self: FileTree, relativePath: string): DiskItem | undefined {
+  getCompanion(self: FileTree, relativePath: string, onlySameType: boolean = true): DiskItem | undefined {
     let tree: FileTree;
     if (self === this.leftTree)
       tree = this.rightTree;
     else if (self === this.rightTree)
       tree = this.leftTree;
     else
-      throw new Error("Specified tree not found in diff");
+      throw new Error('Specified tree not found in diff');
 
     const companion = tree.entryMap.get(relativePath);
-    return companion;
+    if (companion === undefined)
+      return undefined;
+
+    const selfItem = self.entryMap.get(relativePath)!;
+    if (onlySameType && companion.isDirectory === selfItem.isDirectory) {
+      return companion;
+    } else {
+      return undefined;
+    }
   }
 }
