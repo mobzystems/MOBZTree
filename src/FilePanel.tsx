@@ -9,7 +9,9 @@ import {
   faClose as closeIcon,
   faArrowUp as upIcon,
   faFolderBlank as directoryIcon,
-  faFileArchive as fileIcon
+  faFileArchive as fileIcon,
+  // faEye as visibleIcon,
+  faEyeSlash as ignoredIcon
 } from '@fortawesome/free-solid-svg-icons';
 import { faFolderOpen as openIcon } from '@fortawesome/free-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -74,6 +76,8 @@ export default function FilePanel(props: {
   onChangeCurrentDirectory: (relativePath: string) => void,
   requestedCurrentFile: string | undefined,
   onChangeCurrentFile: (filename: string) => void,
+  refreshCount: number,
+  triggerRefresh: () => void
 }) {
   const [status, setStatus] = useState<State>(Clear);
   const [lastLoadedPath, setLastLoadedPath] = useState<string>();
@@ -182,6 +186,7 @@ export default function FilePanel(props: {
                 directories={status.currentDirectory.directories}
                 options={props.options}
                 onDirectoryClick={newDirectory => changeDir(newDirectory)}
+                triggerRefresh={props.triggerRefresh}
               />
             }
             {status.currentDirectory.files.length !== 0 &&
@@ -199,7 +204,7 @@ export default function FilePanel(props: {
       }
     </div>
     <div className="status">
-      <StatusBar status={status} loadingPath={loadingPath} />
+      <StatusBar status={status} loadingPath={loadingPath} refreshCount={props.refreshCount} />
     </div>
   </div>
 }
@@ -209,7 +214,8 @@ function DirectoryList(props: {
   diff: TreeDiff | undefined,
   directories: TreeDirectory[],
   onDirectoryClick: (newDirectory: TreeDirectory) => void,
-  options: FilterOptions
+  options: FilterOptions,
+  triggerRefresh: () => void
 }) {
   return <>{
     props.directories.map(directory =>
@@ -219,6 +225,7 @@ function DirectoryList(props: {
         directory={directory}
         options={props.options}
         onClick={() => props.onDirectoryClick(directory)}
+        triggerRefresh={props.triggerRefresh}
       />
     )
   }</>;
@@ -229,7 +236,8 @@ function DirectoryItem(props: {
   diff: TreeDiff | undefined,
   directory: TreeDirectory,
   onClick: () => void,
-  options: FilterOptions
+  options: FilterOptions,
+  triggerRefresh: () => void,
 }) {
   const relativePath = props.tree.relativePath(props.directory.fullPath);
   const diffState = props.diff?.diffMap.get(relativePath);
@@ -238,6 +246,7 @@ function DirectoryItem(props: {
   const [text,] = diffState === undefined ? [undefined, undefined] : diffState;
 
   const companion = props.diff?.getCompanion(props.tree, relativePath);
+  const ignored = props.diff?.isIgnored(relativePath) ?? false;
 
   if (text !== undefined) {
     if (text === 'unchanged' && props.options.showUnchanged === false)
@@ -249,7 +258,7 @@ function DirectoryItem(props: {
   }
 
   return <tr>
-    <td>
+    <td className="hover">
       <a href="#" onClick={(e) => { e.preventDefault(); props.onClick() }}>
         <span className="icon-text">
           <span className="icon has-text-warning">
@@ -260,6 +269,16 @@ function DirectoryItem(props: {
           </span>
         </span>
       </a>
+      {props.diff !== undefined &&
+        (ignored
+          ? <div className="icon has-text-link is-float-right" onClick={() => { props.diff!.unignore(relativePath); props.triggerRefresh(); }}>
+            <FontAwesomeIcon icon={ignoredIcon} />
+          </div>
+          : <div className="icon has-text-info is-float-right" onClick={() => { props.diff!.ignore(relativePath); props.triggerRefresh(); }}>
+            <FontAwesomeIcon icon={ignoredIcon} className="hover-item-flex" />
+          </div>
+        )
+      }
     </td>
     <td align="center">{status}</td>
     <td align="right">{f(props.directory.size)}</td>
@@ -526,7 +545,11 @@ function Heading(props: {
   </div>
 }
 
-function StatusBar(props: { status: State, loadingPath: string | undefined }) {
+function StatusBar(props: {
+  status: State,
+  loadingPath: string | undefined,
+  refreshCount: number
+}) {
   switch (props.status.state) {
     case 'clear':
       return <div className="level is-mobile">
@@ -552,6 +575,7 @@ function StatusBar(props: { status: State, loadingPath: string | undefined }) {
               ? <span className="has-text-danger">{props.status.message}</span>
               : <span className="is-small">{`...${Path.sep()}${props.status.tree.relativePath(props.status.currentDirectory.fullPath)}`}</span>
             }
+            <span>[{props.refreshCount}]</span>
           </div>
         </div>
       </div>;

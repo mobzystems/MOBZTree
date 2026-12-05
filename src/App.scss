@@ -175,7 +175,7 @@ html[data-theme=dark] {
   grid-auto-columns: max-content;
   grid-auto-rows: max-content;
   grid-column-gap: 1rem;
-  
+
   font-size: small;
 
   &,
@@ -185,16 +185,18 @@ html[data-theme=dark] {
     margin-inline: 0;
   }
 
-  li  {
+  li {
     margin-inline: 0.5rem 0.5rem;
 
-    & > div.name {
+    &>div.name {
       text-align: left;
     }
-    & > div.state {
+
+    &>div.state {
       text-align: center;
     }
-    & > div.size {
+
+    &>div.size {
       text-align: right;
     }
   }
@@ -231,17 +233,26 @@ table.nowrap>tbody>tr>td {
 
 /* Hover support */
 
-.hover>.hover-item {
-  display: none;
-}
+.hover {
+  & .hover-item, & .hover-item-flex {
+    display: none;
+  }
 
-.hover:hover>.hover-item {
-  display: block;
+  &:hover .hover-item {
+    display: block;
+  }
+  &:hover .hover-item-flex {
+    display: flex;
+  }
 }
 
 // Override vertical alignment of table cells
 table.table>tbody>tr>td {
   vertical-align: middle;
+}
+
+.is-stricken {
+  text-decoration: line-through;
 }
 
 // .table tr.is-selected {

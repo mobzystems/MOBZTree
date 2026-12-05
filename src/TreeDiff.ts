@@ -54,7 +54,7 @@ export class TreeDiff {
     throw new Error(`Unhandled case in TreeDiff.ts comparing '${path}'`);
   }
 
-  processDir(diffs: Map<string, [DiffType, string]>, directory: TreeDirectory, tree: FileTree, otherTree: FileTree, compareSize: boolean, compareTime: boolean) {
+  protected processDir(diffs: Map<string, [DiffType, string]>, directory: TreeDirectory, tree: FileTree, otherTree: FileTree, compareSize: boolean, compareTime: boolean) {
     // First loop over all our own files, counting states
     let unchangedCount = 0;
     let changedCount = 0;
@@ -151,5 +151,24 @@ export class TreeDiff {
     } else {
       return undefined;
     }
+  }
+
+  protected ignoredPaths = new Set<string>();
+
+  ignore(relativePath: string) {
+    this.ignoredPaths.add(relativePath);
+  }
+
+  unignore(relativePath: string) {
+    this.ignoredPaths.delete(relativePath);
+  }
+
+  isIgnored = (relativePath: string) => this.ignoredPaths.has(relativePath);
+  isIgnoredRecursive(relativePath: string) {
+    for (const ignoredPath of Array.from(this.ignoredPaths.keys())) {
+      if (relativePath.startsWith(ignoredPath))
+        return true;
+    }
+    return false;
   }
 }

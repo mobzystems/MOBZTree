@@ -32,14 +32,16 @@ To quickly open ne or two directories a startup, use:
 
 ## TODO
 
+- Prevent loading loops through circular directory links (build entrymap while loading, skip already loaded directories)
+- Partial refresh (i.e. reload the current directory, not the entire tree)
+- Actually copy files through Rust backend
+- Ignore a directory (on both sides) and leave out of differences
 - Option to always show directories (for inspection and debugging)
 - [WONT'T FIX] Multi-pick two folders?
-- Some kind of output - a list of files? A script to reconcile both trees? A tree view of the differences?
 - Add command line options?
 - Drag and drop for directories? See webViewWindow.onDragDropEvent
 - Fix correct path casing in Windows. Extra call to stat()? Only matters for command line
-- Reveal a directory
-- use "npm run tauri build -- -- --config '{ "version": "x.y.z" }' somehow. Doesn't work?
+- Reveal a directory in Finder/Explorer/whatever
 - Increment Cargo.toml version number automatically?
 
 ## Done
@@ -59,4 +61,4 @@ To quickly open ne or two directories a startup, use:
 
 ## In progress
 
-
+- Displaying the differences in a separate dialog (0.7.1)

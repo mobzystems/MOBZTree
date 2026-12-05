@@ -55,6 +55,10 @@ export default function App() {
 
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
 
+  // Poor man's synchronization mechanism
+  const [leftRefreshCount, setLeftRefreshCount] = useState(0);
+  const [rightRefreshCount, setRightRefreshCount] = useState(0);
+
   const diff = useMemo(() => {
     if (leftTree !== undefined && rightTree !== undefined)
       return new TreeDiff(leftTree, rightTree, compareSize, compareTime);
@@ -277,8 +281,30 @@ Do you want to open that web page now?`
         </div>
       </div>
       <div className="main">
-        <FilePanel name="Left" initialPath={initialLeftPath} onLoaded={setLeftTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
-        <FilePanel name="Right" initialPath={initialRightPath} onLoaded={setRightTree} diff={diff} options={filterOptions} requestedCurrentDirectory={currentDirectory} onChangeCurrentDirectory={changeDir} requestedCurrentFile={currentFile} onChangeCurrentFile={changeFile} />
+        <FilePanel name="Left"
+          initialPath={initialLeftPath} 
+          onLoaded={setLeftTree} 
+          diff={diff} 
+          options={filterOptions} 
+          requestedCurrentDirectory={currentDirectory}
+          onChangeCurrentDirectory={changeDir} 
+          requestedCurrentFile={currentFile} 
+          onChangeCurrentFile={changeFile}
+          refreshCount={leftRefreshCount}
+          triggerRefresh={() => setRightRefreshCount(n => n + 1)}
+        />
+        <FilePanel name="Right" 
+          initialPath={initialRightPath} 
+          onLoaded={setRightTree} 
+          diff={diff} 
+          options={filterOptions} 
+          requestedCurrentDirectory={currentDirectory} 
+          onChangeCurrentDirectory={changeDir} 
+          requestedCurrentFile={currentFile} 
+          onChangeCurrentFile={changeFile} 
+          refreshCount={rightRefreshCount}
+          triggerRefresh={() => setLeftRefreshCount(n => n + 1)}
+        />
       </div>
       {/* <div className="status">
         <div className="level is-mobile">
