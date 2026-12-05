@@ -199,6 +199,11 @@ html[data-theme=dark] {
     &>div.size {
       text-align: right;
     }
+    &>div.missing {
+      grid-column: span 3;
+      text-align: center;
+      // color: hsl(--bulma-warning-h, --bulma-warning-s, --bulma-warning-l);
+    }
   }
 
   li,

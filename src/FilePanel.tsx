@@ -142,7 +142,7 @@ export default function FilePanel(props: {
 
     // Try to match our own current directory to the requested one
     if (props.requestedCurrentDirectory !== undefined && status.state === 'loaded') {
-      const entry = status.tree.entryMap.get(props.requestedCurrentDirectory);
+      const entry = status.tree.getEntry(props.requestedCurrentDirectory);
       if (entry !== undefined) {
         if (entry.isDirectory) {
           setStatus((s) => ({ ...s, currentDirectory: entry as TreeDirectory, message: undefined }));
@@ -258,7 +258,8 @@ function DirectoryItem(props: {
   }
 
   return <tr>
-    <td className="hover">
+    {/* is-display-flex prevents the floating hover panal from wrapping */}
+    <td className="hover is-display-flex">
       <a href="#" onClick={(e) => { e.preventDefault(); props.onClick() }}>
         <span className="icon-text">
           <span className="icon has-text-warning">
@@ -271,10 +272,22 @@ function DirectoryItem(props: {
       </a>
       {props.diff !== undefined &&
         (ignored
-          ? <div className="icon has-text-link is-float-right" onClick={() => { props.diff!.unignore(relativePath); props.triggerRefresh(); }}>
+          ? <div className="icon has-text-link is-float-right"
+            title="Stop ignoring differences in this directory"
+            onClick={() => {
+              props.diff!.unignore(relativePath);
+              props.triggerRefresh();
+            }}
+          >
             <FontAwesomeIcon icon={ignoredIcon} />
           </div>
-          : <div className="icon has-text-info is-float-right" onClick={() => { props.diff!.ignore(relativePath); props.triggerRefresh(); }}>
+          : <div className="icon has-text-info is-float-right"
+            title="Ignore differences in this directory"
+            onClick={() => {
+              props.diff!.ignore(relativePath);
+              props.triggerRefresh();
+            }}
+          >
             <FontAwesomeIcon icon={ignoredIcon} className="hover-item-flex" />
           </div>
         )
@@ -292,7 +305,7 @@ function DirectoryItem(props: {
         }
       </td>
     }
-    <td>{new Date(props.directory.modifiedTime * 1000).toLocaleString()}</td>
+    <td>{props.directory.modifiedDate().toLocaleString()}</td>
     {props.options.compareTime && <td align="center"></td>}
   </tr>;
 }
@@ -428,7 +441,7 @@ function FileItem(props: {
     <td align="center">{status}</td>
     <td align="right">{f(props.file.size)}</td>
     {props.options.compareSize && <td align="center">{extraSizeStatus !== '' && <DiffSpan text={extraSizeStatus} />}</td>}
-    <td>{new Date(props.file.modifiedTime * 1000).toLocaleString()}</td>
+    <td>{props.file.modifiedDate().toLocaleString()}</td>
     {props.options.compareTime && <td align="center">{extraTimeStatus && <DiffSpan text={extraTimeStatus} />}</td>}
   </tr>
 }
@@ -575,7 +588,7 @@ function StatusBar(props: {
               ? <span className="has-text-danger">{props.status.message}</span>
               : <span className="is-small">{`...${Path.sep()}${props.status.tree.relativePath(props.status.currentDirectory.fullPath)}`}</span>
             }
-            <span>[{props.refreshCount}]</span>
+            {/* <span>[{props.refreshCount}]</span> */}
           </div>
         </div>
       </div>;

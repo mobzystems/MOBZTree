@@ -12,8 +12,8 @@ export class TreeDiff {
   }
 
   protected getState(left: FileTree, right: FileTree, path: string, compareSize: boolean, compareTime: boolean): [DiffType, string] {
-    const leftItem = left.entryMap.get(path);
-    const rightItem = right.entryMap.get(path);
+    const leftItem = left.getEntry(path);
+    const rightItem = right.getEntry(path);
 
     // Item appears in left tree only
     if (leftItem !== undefined && rightItem === undefined)
@@ -141,11 +141,11 @@ export class TreeDiff {
     else
       throw new Error('Specified tree not found in diff');
 
-    const companion = tree.entryMap.get(relativePath);
+    const companion = tree.getEntry(relativePath);
     if (companion === undefined)
       return undefined;
 
-    const selfItem = self.entryMap.get(relativePath)!;
+    const selfItem = self.getEntry(relativePath)!;
     if (onlySameType && companion.isDirectory === selfItem.isDirectory) {
       return companion;
     } else {

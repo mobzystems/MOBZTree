@@ -51,11 +51,8 @@ function DifferenceTree(props: {
   diff: TreeDiff,
   relativeRootPath: string
 }) {
-  const leftItem = props.diff.leftTree.entryMap.get(props.relativeRootPath);
-  const left = leftItem?.isDirectory ? leftItem as TreeDirectory : undefined;
-
-  const rightItem = props.diff.rightTree.entryMap.get(props.relativeRootPath);
-  const right = rightItem?.isDirectory ? rightItem as TreeDirectory : undefined;
+  const left = props.diff.leftTree.getDirectory(props.relativeRootPath);
+  const right = props.diff.rightTree.getDirectory(props.relativeRootPath);
 
   return <div className="content is-fullheight">
     <ul className="tree">
@@ -127,13 +124,23 @@ function DiffList(props: {
         <span className={`name${ignored ? ' is-stricken' : ''}`}>{props.name}</span>
       </div>
       <div className={`state tag is-${style}`}>{props.state}</div>
-      <div className="size">{props.left && props.left.directories.length !== 0 ? props.left.directories.length : '-'}</div>
-      <div className="size">{props.left && props.left.files.length !== 0 ? props.left.files.length : '-'}</div>
-      <div className="size">{props.left ? f(props.left.size) : '-'}</div>
-      <div className="size">{props.right && props.right.directories.length !== 0 ? props.right.directories.length : '-'}</div>
-      <div className="size">{props.right && props.right.files.length !== 0 ? props.right.files.length : '-'}</div>
-      <div className="size">{props.right ? f(props.right.size) : '-'}</div>
-      <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fs(props.right.size - props.left.size) : '-'}</div>
+      {props.left === undefined
+        ? <div className="missing has-text-danger">Not present</div>
+        : <>
+          <div className="size">{props.left.directories.length !== 0 ? props.left.directories.length : '-'}</div>
+          <div className="size">{props.left.files.length !== 0 ? props.left.files.length : '-'}</div>
+          <div className="size">{f(props.left.size)}</div>
+        </>
+      }
+      {props.right === undefined
+        ? <div className="missing has-text-danger">Not present</div>
+        : <>
+          <div className="size">{props.right && props.right.directories.length !== 0 ? props.right.directories.length : '-'}</div>
+          <div className="size">{props.right && props.right.files.length !== 0 ? props.right.files.length : '-'}</div>
+          <div className="size">{props.right ? f(props.right.size) : '-'}</div>
+          <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fs(props.right.size - props.left.size) : '-'}</div>
+        </>
+      }
     </>
     {
       !ignored && !collapsed && <ul>
@@ -161,8 +168,15 @@ function DifferenceList(props: {
     <table className="table is-striped">
       <thead>
         <tr>
-          <th>Name</th>
-          <th align="center">State</th>
+          <th rowSpan={2}>Name</th>
+          <th align="center" colSpan={2}>Left</th>
+          <th align="center" colSpan={2}>Right</th>
+        </tr>
+        <tr>
+          <th align="right">Size</th>
+          <th>Time</th>
+          <th align="right">Size</th>
+          <th>Time</th>
         </tr>
       </thead>
       <tbody>
@@ -183,18 +197,44 @@ function DiffRows(props: {
       // It is not ignored
       !props.diff.isIgnoredRecursive(key) &&
       // One or more of the entries is a file
-      (props.diff.leftTree.entryMap.get(key)?.isDirectory === false || props.diff.rightTree.entryMap.get(key)?.isDirectory === false) &&
+      (props.diff.leftTree.getFile(key) !== undefined || props.diff.rightTree.getFile(key) !== undefined) &&
       // It's not unchanged
       value[0] !== 'unchanged'
     )
     .sort(([key1,], [key2,]) => key1.localeCompare(key2));
 
   return <>
-    {changedEntries.map(([key, [state, style]]) =>
-      <tr key={key}>
-        <td>{key}</td>
-        <td align="center"><span className={`tag ${style}`}>{state}</span></td>
-      </tr>
-    )}
+    {changedEntries
+      .map(([relPath, [state, style]]) => {
+        return {
+          relativePath: relPath,
+          state: state,
+          style: style,
+          leftItem: props.diff.leftTree.getFile(relPath),
+          rightItem: props.diff.rightTree.getFile(relPath)
+        }
+      })
+      .map((item) =>
+        <tr key={item.relativePath}>
+          <td>{item.relativePath}</td>
+          {/* <td align="center">
+            <span className={`tag ${item.style}`}>{item.state}</span>
+          </td> */}
+          {item.leftItem
+            ? <>
+              <td align="right">{f(item.leftItem.size)}</td>
+              <td>{item.leftItem.modifiedDate().toLocaleString()}</td>
+            </>
+            : <td align="center" colSpan={2}><span className="tag is-danger">missing</span></td>
+          }
+          {item.rightItem
+            ? <>
+              <td align="right">{f(item.rightItem.size)}</td>
+              <td>{item.rightItem.modifiedDate().toLocaleString()}</td>
+            </>
+            : <td align="center" colSpan={2}><span className="tag is-danger">missing</span></td>
+          }
+        </tr>
+      )}
   </>;
 }

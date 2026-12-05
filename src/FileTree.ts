@@ -17,6 +17,7 @@ interface DirEntry {
 export class DiskItem {
   // Seconds since epoch
   constructor(public name: string, public size: number, public modifiedTime: number, public isDirectory: boolean) { }
+  modifiedDate = () => new Date(this.modifiedTime * 1000);
 }
 
 /**
@@ -92,7 +93,7 @@ export class TreeDirectory extends DiskItem {
  * A file tree. In fact a directory, but without a parent and a modification time of 0.
  */
 export class FileTree extends TreeDirectory {
-  public entryMap = new Map<string, DiskItem>();
+  protected entryMap = new Map<string, DiskItem>();
 
   constructor(public rootPath: string) {
     super(undefined, rootPath, 0, 0);
@@ -140,6 +141,21 @@ export class FileTree extends TreeDirectory {
     mapEntries(tree);
 
     return tree;
+  }
+
+  getEntry = (relativePath: string) => this.entryMap.get(relativePath);
+
+  getDirectory(relativePath: string): TreeDirectory | undefined {
+    const item = this.getEntry(relativePath);
+    if (item === undefined || !item.isDirectory)
+      return undefined;
+    return item as TreeDirectory;
+  }
+  getFile(relativePath: string): TreeFile | undefined {
+    const item = this.getEntry(relativePath);
+    if (item === undefined || item.isDirectory)
+      return undefined;
+    return item as TreeFile;
   }
 }
 
