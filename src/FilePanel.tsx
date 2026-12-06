@@ -258,9 +258,9 @@ function DirectoryItem(props: {
   }
 
   return <tr>
-    {/* is-display-flex prevents the floating hover panal from wrapping */}
+    {/* is-display-flex prevents the floating hover panel from wrapping */}
     <td className="hover is-display-flex">
-      <a href="#" onClick={(e) => { e.preventDefault(); props.onClick() }}>
+      <a href="#" className="is-flex-grow-1" onClick={(e) => { e.preventDefault(); props.onClick() }}>
         <span className="icon-text">
           <span className="icon has-text-warning">
             <FontAwesomeIcon icon={directoryIcon} />
@@ -272,7 +272,7 @@ function DirectoryItem(props: {
       </a>
       {props.diff !== undefined &&
         (ignored
-          ? <div className="icon has-text-link is-float-right"
+          ? <div className="icon has-text-link"
             title="Stop ignoring differences in this directory"
             onClick={() => {
               props.diff!.unignore(relativePath);
@@ -573,7 +573,7 @@ function StatusBar(props: {
         </div>
       </div>;
     case 'loading':
-      return <span className="is-italic is-float-right nowrap">{props.loadingPath ?? props.status.requestedPath}...</span>
+      return <span className="is-italic is-float-right nowrap">{props.loadingPath ?? props.status.requestedPath}&hellip;</span>
     case 'loaded':
       return <div className="level is-mobile">
         <div className="level-left">

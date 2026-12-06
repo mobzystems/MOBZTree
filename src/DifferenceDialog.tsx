@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { TreeDirectory } from './FileTree';
+import { useMemo, useState } from 'react';
+import { TreeDirectory, TreeFile } from './FileTree';
 import { TreeDiff } from './TreeDiff';
 import { faCaretRight as rightIcon, faCaretDown as downIcon, faFolderBlank as directoryIcon } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -31,7 +31,7 @@ export default function DifferenceDialog(props: {
             </div>
           </div>
           <div className="level-item">
-            <div>Path: ...{Path.sep()}{props.relativeRootPath}</div>
+            <div>Path: &hellip;{Path.sep()}{props.relativeRootPath}</div>
           </div>
         </div>
         <div className="level-right">
@@ -58,7 +58,7 @@ function DifferenceTree(props: {
     <ul className="tree">
       <li>
         <div className="name">Name</div>
-        <div className="state">State</div>
+        {/* <div className="state">State</div> */}
         <div className="size">Files L</div>
         <div className="size">Dirs L</div>
         <div className="size">Size L</div>
@@ -104,11 +104,11 @@ function DiffList(props: {
   const subdirectories = Array.from(d.entries())
     .sort(([dirName1,], [dirName2,]) => dirName1.localeCompare(dirName2));
 
-  const style = props.state === 'both'
-    ? 'light'
-    : props.state === 'leftOnly'
-      ? 'success'
-      : 'danger';
+  // const style = props.state === 'both'
+  //   ? 'light'
+  //   : props.state === 'leftOnly'
+  //     ? 'success'
+  //     : 'danger';
 
   return <li className={collapsed ? 'collapsed' : undefined}>
     <>
@@ -118,12 +118,12 @@ function DiffList(props: {
             {!ignored && subdirectories.length !== 0 && <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} />}
           </span>
           <span className="icon">
-            <FontAwesomeIcon icon={directoryIcon} className="has-text-warning" />
+            <FontAwesomeIcon icon={directoryIcon} className={ignored ? 'has-text-warning-light' : 'has-text-warning'} />
           </span>
         </span>
         <span className={`name${ignored ? ' is-stricken' : ''}`}>{props.name}</span>
       </div>
-      <div className={`state tag is-${style}`}>{props.state}</div>
+      {/* <div className={`state tag is-${style}`}>{props.state}</div> */}
       {props.left === undefined
         ? <div className="missing has-text-danger">Not present</div>
         : <>
@@ -160,16 +160,19 @@ function DiffList(props: {
   </li >;
 }
 
+type CopyAction = 'leave' | 'left-to-right' | 'right-to-left';
+
 function DifferenceList(props: {
   diff: TreeDiff,
   relativeRootPath: string
 }) {
   return <div className="content is-fullheight">
-    <table className="table is-striped">
+    <table className="table is-striped is-fullwidth">
       <thead>
         <tr>
           <th rowSpan={2}>Name</th>
           <th align="center" colSpan={2}>Left</th>
+          <th align="center" rowSpan={2}>Action</th>
           <th align="center" colSpan={2}>Right</th>
         </tr>
         <tr>
@@ -190,18 +193,24 @@ function DiffRows(props: {
   diff: TreeDiff,
   relativeRootPath: string
 }) {
-  const changedEntries = Array.from(props.diff.diffMap.entries())
-    .filter(([key, value]) =>
-      // The entry is part of the relative path
-      key.startsWith(props.relativeRootPath) &&
-      // It is not ignored
-      !props.diff.isIgnoredRecursive(key) &&
-      // One or more of the entries is a file
-      (props.diff.leftTree.getFile(key) !== undefined || props.diff.rightTree.getFile(key) !== undefined) &&
-      // It's not unchanged
-      value[0] !== 'unchanged'
-    )
-    .sort(([key1,], [key2,]) => key1.localeCompare(key2));
+  // Calculate an array of changed entries
+  const changedEntries = useMemo(() => {
+    return Array.from(props.diff.diffMap.entries())
+      .filter(([key, value]) =>
+        // The entry is part of the relative path
+        key.startsWith(props.relativeRootPath) &&
+        // It is not ignored
+        !props.diff.isIgnoredRecursive(key) &&
+        // One or more of the entries is a file
+        (props.diff.leftTree.getFile(key) !== undefined || props.diff.rightTree.getFile(key) !== undefined) &&
+        // It's not unchanged
+        value[0] !== 'unchanged'
+      )
+      .sort(([key1,], [key2,]) => key1.localeCompare(key2))
+  }, [props]);
+
+  const copyActions = new Map<string, CopyAction>();
+  changedEntries.forEach(([relPath]) => copyActions.set(relPath, 'leave'));
 
   return <>
     {changedEntries
@@ -214,27 +223,73 @@ function DiffRows(props: {
           rightItem: props.diff.rightTree.getFile(relPath)
         }
       })
-      .map((item) =>
-        <tr key={item.relativePath}>
-          <td>{item.relativePath}</td>
-          {/* <td align="center">
-            <span className={`tag ${item.style}`}>{item.state}</span>
-          </td> */}
-          {item.leftItem
-            ? <>
-              <td align="right">{f(item.leftItem.size)}</td>
-              <td>{item.leftItem.modifiedDate().toLocaleString()}</td>
-            </>
-            : <td align="center" colSpan={2}><span className="tag is-danger">missing</span></td>
-          }
-          {item.rightItem
-            ? <>
-              <td align="right">{f(item.rightItem.size)}</td>
-              <td>{item.rightItem.modifiedDate().toLocaleString()}</td>
-            </>
-            : <td align="center" colSpan={2}><span className="tag is-danger">missing</span></td>
-          }
-        </tr>
-      )}
+      .map((item) => <DiffFileRow key={item.relativePath} {...item} notifyCopyAction={(relPath, action) => copyActions.set(relPath, action)}/>)
+    }
   </>;
+}
+
+function DiffFileRow(props: {
+  relativePath: string,
+  state: string,
+  style: string,
+  leftItem: TreeFile | undefined,
+  rightItem: TreeFile | undefined,
+  notifyCopyAction: (relativePath: string, copyAction: CopyAction) => void
+}) {
+  // The default action is to copy missing files and to leave "changed" files alone
+  const [copyAction, setCopyAction] = useState<CopyAction>(
+    props.leftItem === undefined
+      ? 'right-to-left' : (
+        props.rightItem === undefined
+          ? 'left-to-right'
+          : 'leave'
+      )
+  );
+
+  return (
+    <tr key={props.relativePath}>
+      <td>{props.relativePath}</td>
+      {props.leftItem
+        ? <>
+          <td align="right">{f(props.leftItem.size)}</td>
+          <td>{props.leftItem.modifiedDate().toLocaleString()}</td>
+        </>
+        : <td align="center" colSpan={2}><span className="tag is-danger">missing</span></td>
+      }
+      <td align="center">
+        <div className="level">
+          <div className="level-item">
+            <div className="buttons are-small has-addons">
+              <button
+                className={`button is-primary${copyAction === 'right-to-left' ? '' : 'is-light'}`}
+                disabled={props.rightItem === undefined}
+                onClick={() => setCopyAction('right-to-left')}
+              >
+                &laquo;
+              </button>
+              <button
+                className={`button is-info${copyAction === 'leave' ? '' : 'is-light'}`}
+                onClick={() => setCopyAction('leave')}
+              >
+                Leave
+              </button>
+              <button
+                className={`button is-primary${copyAction === 'left-to-right' ? '' : 'is-light'}`}
+                disabled={props.leftItem === undefined}
+                onClick={() => setCopyAction('left-to-right')}
+              >
+                &raquo;
+              </button>
+            </div>
+          </div>
+        </div>
+      </td>
+      {props.rightItem
+        ? <>
+          <td align="right">{f(props.rightItem.size)}</td>
+          <td>{props.rightItem.modifiedDate().toLocaleString()}</td>
+        </>
+        : <td align="center" colSpan={2}><span className="tag is-danger">missing</span></td>
+      }
+    </tr>);
 }
