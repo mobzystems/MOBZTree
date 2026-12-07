@@ -586,7 +586,7 @@ function StatusBar(props: {
           <div className="level-item">
             {props.status.message !== undefined
               ? <span className="has-text-danger">{props.status.message}</span>
-              : <span className="is-small">{`...${Path.sep()}${props.status.tree.relativePath(props.status.currentDirectory.fullPath)}`}</span>
+              : <span className="has-text-small">{`...${Path.sep()}${props.status.tree.relativePath(props.status.currentDirectory.fullPath)}`}</span>
             }
             {/* <span>[{props.refreshCount}]</span> */}
           </div>
