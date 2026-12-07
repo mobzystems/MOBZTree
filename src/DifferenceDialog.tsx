@@ -23,22 +23,35 @@ export default function DifferenceDialog(props: {
   onClose: () => void
 }) {
   const [style, setStyle] = useState<ReportType>('tree');
+  const [copyActions, setCopyActions] = useState(() => createCopyActions());
 
-    // Set up an map of CopyAction for every item in the diff tree
-  const copyActions = useMemo(() => {
+  function createCopyActions() {
     const m = new Map<string, CopyAction>();
     for (const path of props.diff.diffMap.keys())
       m.set(path, defaultCopyAction(props.diff.leftTree.getEntry(path), props.diff.rightTree.getEntry(path)));
     return m;
-  }, [props.diff]);
+  }
 
+  //   // Set up an map of CopyAction for every item in the diff tree
+  // const copyActions = useMemo(() => {
+  //   const m = new Map<string, CopyAction>();
+  //   for (const path of props.diff.diffMap.keys())
+  //     m.set(path, defaultCopyAction(props.diff.leftTree.getEntry(path), props.diff.rightTree.getEntry(path)));
+  //   return m;
+  // }, [props.diff]);
+
+  function updateCopyAction(path: string, action: CopyAction) {
+    const m = new Map<string, CopyAction>(copyActions);
+    m.set(path, action);
+    setCopyActions(m);
+  }
 
   return <>
     <div className="box">
       <h2 className="title is-size-4">Differences between '{props.diff.leftTree.name}' and '{props.diff.rightTree.name}'</h2>
       {style === 'tree'
-        ? <DifferenceTree diff={props.diff} copyActions={copyActions} relativeRootPath={props.relativeRootPath} />
-        : <DifferenceList diff={props.diff} copyActions={copyActions} relativeRootPath={props.relativeRootPath} />
+        ? <DifferenceTree diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />
+        : <DifferenceList diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />
       }
       <div className="level is-mobile">
         <div className="level-left">
@@ -105,7 +118,8 @@ function CopyActionControl(props: {
 */
 function DifferenceTree(props: {
   diff: TreeDiff,
-  copyActions: Map<string, CopyAction>
+  copyActions: Map<string, CopyAction>,
+  setCopyAction: (path: string, action: CopyAction) => void
   relativeRootPath: string
 }) {
   const left = props.diff.leftTree.getDirectory(props.relativeRootPath);
@@ -122,7 +136,7 @@ function DifferenceTree(props: {
         <div className="size">Time R</div>
         <div className="size">&plusmn; Size</div>
       </li>
-      <TreeDiffDir name="/" copyActions={props.copyActions} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
+      <TreeDiffDir name="/" copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
     </ul>
   </div>;
 }
@@ -138,8 +152,6 @@ function TreeDiffFile(props: {
   copyAction: CopyAction,
   setCopyAction: (action: CopyAction) => void
 }) {
-  const [copyAction, setCopyAction] = useState(props.copyAction);
-
   return (<>
     <div>
       <span className="icon-text">
@@ -155,8 +167,6 @@ function TreeDiffFile(props: {
     {props.left === undefined
       ? <div className="missing tag is-danger is-light">Not present</div>
       : <>
-        {/* <div className="size">Left 1</div>
-              <div className="size">Left 2</div> */}
         <div className="size">{f(props.left.size)}</div>
         <div className="time">{props.left.modifiedDate().toLocaleString()}</div>
       </>
@@ -168,10 +178,7 @@ function TreeDiffFile(props: {
           <CopyActionControl
             left={props.left}
             right={props.right}
-            copyAction={copyAction} setCopyAction={(action) => {
-              setCopyAction(action);
-              props.setCopyAction(action);
-            }} />
+            copyAction={props.copyAction} setCopyAction={(action) => props.setCopyAction(action)} />
         </div>
       </div>
     </div>
@@ -200,7 +207,8 @@ function TreeDiffDir(props: {
   state: UniqueState,
   left: TreeDirectory | undefined,
   right: TreeDirectory | undefined,
-  collapsed: boolean
+  collapsed: boolean,
+  setCopyAction: (path: string, action: CopyAction) => void
 }) {
   const [collapsed, setCollapsed] = useState(props.collapsed);
   const ignored = props.diff.isIgnored(props.relativePath);
@@ -259,6 +267,7 @@ function TreeDiffDir(props: {
       {subdirectories.map(([dirName, state]) =>
         <TreeDiffDir key={dirName}
           copyActions={props.copyActions}
+          setCopyAction={props.setCopyAction}
           name={dirName}
           diff={props.diff}
           relativePath={(props.relativePath === '' ? dirName : props.relativePath + Path.sep() + dirName)}
@@ -278,7 +287,7 @@ function TreeDiffDir(props: {
         .map((item) => <li key={item.fileName}>
           <TreeDiffFile {...item}
             copyAction={props.copyActions.get(props.relativePath === '' ? item.fileName : props.relativePath + Path.sep() + item.fileName)!}
-            setCopyAction={(action) => props.copyActions.set(props.relativePath === '' ? item.fileName : props.relativePath + Path.sep() + item.fileName, action)}
+            setCopyAction={(action) => props.setCopyAction(props.relativePath === '' ? item.fileName : props.relativePath + Path.sep() + item.fileName, action)}
           />
         </li>)}
     </ul>
@@ -294,6 +303,7 @@ function TreeDiffDir(props: {
 function DifferenceList(props: {
   diff: TreeDiff,
   copyActions: Map<string, CopyAction>,
+  setCopyAction: (path: string, action: CopyAction) => void,
   relativeRootPath: string
 }) {
   return <div className="content is-fullheight">
@@ -313,7 +323,7 @@ function DifferenceList(props: {
         </tr>
       </thead>
       <tbody>
-        <DiffListRows diff={props.diff} copyActions={props.copyActions} relativeRootPath={props.relativeRootPath} />
+        <DiffListRows diff={props.diff} copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativeRootPath={props.relativeRootPath} />
       </tbody>
     </table>
   </div>;
@@ -324,7 +334,8 @@ function DifferenceList(props: {
 */
 function DiffListRows(props: {
   diff: TreeDiff,
-  copyActions: Map<string, CopyAction>
+  copyActions: Map<string, CopyAction>,
+  setCopyAction: (path: string, action: CopyAction) => void,
   relativeRootPath: string
 }) {
   // Calculate an array of changed entries
@@ -354,7 +365,12 @@ function DiffListRows(props: {
           rightItem: props.diff.rightTree.getFile(relPath)
         }
       })
-      .map((item) => <DiffListFileRow key={item.relativePath} {...item} notifyCopyAction={(relPath, action) => props.copyActions.set(relPath, action)} />)
+      .map((item) => <DiffListFileRow 
+        key={item.relativePath} 
+        {...item}
+        copyAction={props.copyActions.get(item.relativePath)!}
+        setCopyAction={props.setCopyAction} 
+      />)
     }
   </>;
 }
@@ -364,15 +380,14 @@ function DiffListRows(props: {
 */
 function DiffListFileRow(props: {
   relativePath: string,
+  copyAction: CopyAction,
   state: string,
   style: string,
   leftItem: TreeFile | undefined,
   rightItem: TreeFile | undefined,
-  notifyCopyAction: (relativePath: string, copyAction: CopyAction) => void
+  setCopyAction: (relativePath: string, copyAction: CopyAction) => void
 }) {
   // The default action is to copy missing files and to leave "changed" files alone
-  const [copyAction, setCopyAction] = useState<CopyAction>(() => defaultCopyAction(props.leftItem, props.rightItem));
-
   return (
     <tr key={props.relativePath}>
       <td>{props.relativePath}</td>
@@ -387,11 +402,8 @@ function DiffListFileRow(props: {
         <CopyActionControl
           left={props.leftItem}
           right={props.rightItem}
-          copyAction={copyAction}
-          setCopyAction={(action) => {
-            setCopyAction(action);
-            props.notifyCopyAction(props.relativePath, action);
-          }}
+          copyAction={props.copyAction}
+          setCopyAction={(action) => props.setCopyAction(props.relativePath, action)}
         />
       </td>
       {props.rightItem
