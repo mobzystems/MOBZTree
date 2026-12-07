@@ -192,16 +192,18 @@ html[data-theme=dark] {
       text-align: left;
     }
 
-    &>div.state {
+    &>div.state, &>div.action {
       text-align: center;
     }
 
     &>div.size {
       text-align: right;
     }
+
     &>div.missing {
-      grid-column: span 3;
+      grid-column: span 2;
       text-align: center;
+      width: 100%;
       // color: hsl(--bulma-warning-h, --bulma-warning-s, --bulma-warning-l);
     }
   }
@@ -258,6 +260,10 @@ table.table>tbody>tr>td {
 
 .is-stricken {
   text-decoration: line-through;
+}
+
+td .tag.missing {
+  width: 100%;
 }
 
 // .table tr.is-selected {
