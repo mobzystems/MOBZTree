@@ -447,48 +447,58 @@ function DifferencePreview(props: {
       .sort(([path1], [path2]) => path1.localeCompare(path2))
   }, [props]);
 
-  return (<div>
-    <table className="table is-fullwidth is-striped is-narrow nowrap">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th align="center">Action</th>
-          <th>Command</th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries
-          .map(([path]) => ({ path: path, action: props.copyActions.get(path) }))
-          .map(file => <tr key={file.path}>
-            <td>{file.path}</td>
-            <td align="center">
-              {file.action === 'left-to-right'
-                ? <>
-                  <span className="icon has-text-light">
-                    <FontAwesomeIcon icon={rightToLeftIcon} />
-                  </span>
-                  <span className="icon">
-                    <FontAwesomeIcon icon={leftToRightIcon} />
-                  </span>
-                </>
-                : (file.action === 'right-to-left'
+  const sep = Path.sep();
+
+  return (<>
+    {entries.length === 0
+      ? <div className="notification is-warning">There are no files to copy</div>
+      : <table className="table is-fullwidth is-striped is-narrow nowrap">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th align="center">Action</th>
+            <th>Command</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries
+            .map(([path]) => ({
+              path: path,
+              action: props.copyActions.get(path),
+              left: props.diff.leftTree.getFile(path),
+              right: props.diff.rightTree.getFile(path)
+            }))
+            .map(file => <tr key={file.path}>
+              <td>{file.path}</td>
+              <td align="center">
+                {file.action === 'left-to-right'
                   ? <>
-                    <span className="icon">
+                    <span className="icon has-text-light">
                       <FontAwesomeIcon icon={rightToLeftIcon} />
                     </span>
-                    <span className="icon has-text-light">
+                    <span className={`icon ${file.right !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
                       <FontAwesomeIcon icon={leftToRightIcon} />
                     </span>
                   </>
-                  : '???')
-              }
-            </td>
-            <td>
-              {file.action === 'left-to-right' && `${props.diff.leftTree.fullPath}${Path.sep()}${props.relativeRootPath}/${file.path} --> ${props.diff.rightTree.fullPath}${Path.sep()}${props.relativeRootPath}/${file.path}`}
-              {file.action === 'right-to-left' && `${props.diff.rightTree.fullPath}${Path.sep()}${props.relativeRootPath}${Path.sep()}${file.path} --> ${props.diff.leftTree.fullPath}${Path.sep()}${props.relativeRootPath}${Path.sep()}${file.path}`}
-            </td>
-          </tr>)}
-      </tbody>
-    </table>
-  </div>);
+                  : (file.action === 'right-to-left'
+                    ? <>
+                      <span className={`icon ${file.left !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
+                        <FontAwesomeIcon icon={rightToLeftIcon} />
+                      </span>
+                      <span className="icon has-text-light">
+                        <FontAwesomeIcon icon={leftToRightIcon} />
+                      </span>
+                    </>
+                    : '???')
+                }
+              </td>
+              <td>
+                {file.action === 'left-to-right' && `${props.diff.leftTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path} --> ${props.diff.rightTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path}`}
+                {file.action === 'right-to-left' && `${props.diff.rightTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path} --> ${props.diff.leftTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path}`}
+              </td>
+            </tr>)}
+        </tbody>
+      </table>
+    }
+  </>);
 }
