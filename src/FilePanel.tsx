@@ -4,16 +4,16 @@ import * as Path from '@tauri-apps/api/path';
 import { TreeDirectory, FileTree, TreeFile } from './FileTree';
 import { TreeDiff } from './TreeDiff';
 import {
-  faSync as refreshIcon,
-  faHome as homeIcon,
-  faClose as closeIcon,
-  faArrowUp as upIcon,
-  faFolderBlank as directoryIcon,
-  faFileArchive as fileIcon,
-  // faEye as visibleIcon,
-  faEyeSlash as ignoredIcon
-} from '@fortawesome/free-solid-svg-icons';
-import { faFolderOpen as openIcon } from '@fortawesome/free-regular-svg-icons';
+  refreshIcon,
+  homeIcon,
+  closeIcon,
+  upIcon,
+  directoryIcon,
+  fileIcon,
+  // visibleIcon,
+  hiddenIcon as ignoredIcon
+} from './icons';
+import { openIcon } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { f, fs } from './NumberFormat'
 import { Duration } from './DateTime';

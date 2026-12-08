@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.scss';
 
-import { faMoon as darkThemeIcon, faSun as lightThemeIcon, faClock as timeIcon, faCircleUp as updateIcon } from '@fortawesome/free-regular-svg-icons';
-import { faRuler as sizeIcon, faChartLine as reportIcon } from '@fortawesome/free-solid-svg-icons';
+import { darkThemeIcon, lightThemeIcon, timeIcon, updateIcon, sizeIcon, reportIcon } from './icons';
 
 import * as tauriApp from '@tauri-apps/api/app';
 import * as tauriWindow from '@tauri-apps/api/window';

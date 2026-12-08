@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react';
 import { DiskItem, TreeDirectory, TreeFile } from './FileTree';
 import { TreeDiff } from './TreeDiff';
 import {
-  faCaretRight as rightIcon,
-  faCaretDown as downIcon,
-  faFolderBlank as directoryIcon,
-  faFileArchive as fileIcon,
-  faForward as leftToRightIcon,
-  faBackward as rightToLeftIcon
-} from '@fortawesome/free-solid-svg-icons';
+  directoryIcon,
+  fileIcon,
+  collapsedIcon,
+  expandedIcon,
+  leftToRightIcon,
+  rightToLeftIcon
+} from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { f, fs } from './NumberFormat';
 import * as Path from '@tauri-apps/api/path';
@@ -247,7 +247,7 @@ function TreeDiffDir(props: {
       <div>
         <span className="icon-text">
           <span className="icon" onClick={() => setCollapsed(!collapsed)}>
-            {!ignored && (subdirectories.length !== 0 || subFiles.length !== 0) && <FontAwesomeIcon icon={collapsed ? rightIcon : downIcon} />}
+            {!ignored && (subdirectories.length !== 0 || subFiles.length !== 0) && <FontAwesomeIcon icon={collapsed ? collapsedIcon : expandedIcon} />}
           </span>
           <span className="icon">
             <FontAwesomeIcon icon={directoryIcon} className={ignored ? 'has-text-warning-light' : 'has-text-warning'} />
