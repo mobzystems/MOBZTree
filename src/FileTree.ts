@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import * as Path from '@tauri-apps/api/path';
+import * as TauriPath from '@tauri-apps/api/path';
+import { join as localJoin } from './localpath';
 
 /**
  * This is the structure of the data returned by Rusts read_directory
@@ -48,7 +49,7 @@ export class TreeDirectory extends DiskItem {
       // Don't use
       // await Path.join(this.parentDirectory.fullPath, this.name)
       // because that's a network request!
-      ? `${this.parentDirectory.fullPath}${Path.sep()}${this.name}`
+      ? localJoin(this.parentDirectory.fullPath, this.name)
       : this.name;
 
     if (mustCancel(this.fullPath))
@@ -109,26 +110,26 @@ export class FileTree extends TreeDirectory {
   static async load(requestedPath: string, mustCancel: (path: string) => boolean): Promise<FileTree> {
     // Normalize the path first, i.e. solve . and .., but also relative paths
     // This DOES NOT take care of case mismatches on Windows!
-    const path = await Path.resolve(requestedPath);
+    const path = await TauriPath.resolve(requestedPath);
     // console.info(`Resolved '${requestedPath}' to '${path}'`);
 
     const tree = new FileTree(path);
     // This may raise an error!
     await tree.loadTree(mustCancel);
     // Patch the name of the topmost directory item
-    tree.name = await Path.basename(path);
+    tree.name = await TauriPath.basename(path);
     
     // Now fill the entry map
 
     function mapEntries(directory: TreeDirectory) {
       // Add all files with a RELATIVE path
       for (const file of directory.files) {
-        const fullName = directory.fullPath + Path.sep() + file.name;
+        const fullName = localJoin(directory.fullPath, file.name);
         tree.entryMap.set(tree.relativePath(fullName), file);
       }
       // Then all subdirectories
       for (const dir of directory.directories) {
-        const fullName = directory.fullPath + Path.sep() + dir.name;
+        const fullName = localJoin(directory.fullPath, dir.name);
         tree.entryMap.set(tree.relativePath(fullName), dir);
         // Then add all subdirectories
         mapEntries(dir);
@@ -151,6 +152,7 @@ export class FileTree extends TreeDirectory {
       return undefined;
     return item as TreeDirectory;
   }
+  
   getFile(relativePath: string): TreeFile | undefined {
     const item = this.getEntry(relativePath);
     if (item === undefined || item.isDirectory)

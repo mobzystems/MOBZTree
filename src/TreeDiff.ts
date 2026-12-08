@@ -1,5 +1,5 @@
 import { DiskItem, FileTree, TreeDirectory } from './FileTree';
-import * as Path from '@tauri-apps/api/path';
+import * as Path from './localpath';
 
 // The result of a comparison of two items cen be one of these
 export type DiffType = 'unchanged' | 'changed' | 'extra' | '???';
@@ -61,7 +61,7 @@ export class TreeDiff {
     let extraCount = 0;
 
     for (const file of directory.files) {
-      const relativePath = tree.relativePath(directory.fullPath + Path.sep() + file.name);
+      const relativePath = tree.relativePath(Path.join(directory.fullPath, file.name));
       if (!diffs.has(relativePath)) {
         const state = this.getState(tree, otherTree, relativePath, compareSize, compareTime);
         diffs.set(relativePath, state);
@@ -164,6 +164,7 @@ export class TreeDiff {
   }
 
   isIgnored = (relativePath: string) => this.ignoredPaths.has(relativePath);
+  
   isIgnoredRecursive(relativePath: string) {
     for (const ignoredPath of Array.from(this.ignoredPaths.keys())) {
       if (relativePath.startsWith(ignoredPath))

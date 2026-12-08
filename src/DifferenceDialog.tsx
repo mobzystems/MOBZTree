@@ -11,7 +11,7 @@ import {
 } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { f, fs } from './NumberFormat';
-import * as Path from '@tauri-apps/api/path';
+import * as Path from './localpath';
 
 type ReportType = 'tree' | 'list' | 'preview';
 type UniqueState = 'both' | 'leftOnly' | 'rightOnly';
@@ -71,7 +71,7 @@ export default function DifferenceDialog(props: {
             </div>
           </div>
           <div className="level-item">
-            <div className="has-text-small">Path: &hellip;{Path.sep()}{props.relativeRootPath}</div>
+            <div className="has-text-small">Path: &hellip;{Path.sep}{props.relativeRootPath}</div>
           </div>
         </div>
         <div className="level-right">
@@ -137,15 +137,15 @@ function DifferenceTree(props: {
   return <>
     <ul className="tree">
       <li>
-        <div className="name">Name</div>
-        <div className="size">Size L</div>
-        <div className="size">Time L</div>
-        <div className="action">Action</div>
-        <div className="size">Size R</div>
-        <div className="size">Time R</div>
-        <div className="size">&plusmn; Size</div>
+        <div className="name"><strong>Name</strong></div>
+        <div className="size"><strong>Size L</strong></div>
+        <div className="size"><strong>Time L</strong></div>
+        <div className="action"><strong>Action</strong></div>
+        <div className="size"><strong>Size R</strong></div>
+        <div className="size"><strong>Time R</strong></div>
+        <div className="size"><strong>&plusmn; Size</strong></div>
       </li>
-      <TreeDiffDir name="/" copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
+      <TreeDiffDir name="<root>" copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
     </ul>
   </>;
 }
@@ -244,7 +244,7 @@ function TreeDiffDir(props: {
 
   return (<li className={collapsed ? 'collapsed' : undefined}>
     <>
-      <div>
+      <div title={props.relativePath}>
         <span className="icon-text">
           <span className="icon" onClick={() => setCollapsed(!collapsed)}>
             {!ignored && (subdirectories.length !== 0 || subFiles.length !== 0) && <FontAwesomeIcon icon={collapsed ? collapsedIcon : expandedIcon} />}
@@ -279,7 +279,7 @@ function TreeDiffDir(props: {
           setCopyAction={props.setCopyAction}
           name={dirName}
           diff={props.diff}
-          relativePath={(props.relativePath === '' ? dirName : props.relativePath + Path.sep() + dirName)}
+          relativePath={Path.join(props.relativePath, dirName)} /* (props.relativePath === '' ? dirName : props.relativePath + Path.sep() + dirName) */
           state={state}
           left={props.left?.directories.find(d => d.name === dirName)}
           right={props.right?.directories.find(d => d.name === dirName)}
@@ -292,7 +292,7 @@ function TreeDiffDir(props: {
           state: state,
           left: props.left?.files.find(d => d.name === fileName),
           right: props.right?.files.find(d => d.name === fileName),
-          relativePath: props.relativePath === '' ? fileName : props.relativePath + Path.sep() + fileName
+          relativePath: Path.join(props.relativePath, fileName) // props.relativePath === '' ? fileName : props.relativePath + Path.sep() + fileName
         }))
         .filter(item => item.state !== 'both' || props.diff.diffMap.get(item.relativePath)![0] !== 'unchanged')
         .map((item) => <li key={item.fileName}>
@@ -447,7 +447,7 @@ function DifferencePreview(props: {
       .sort(([path1], [path2]) => path1.localeCompare(path2))
   }, [props]);
 
-  const sep = Path.sep();
+  // const sep = Path.sep();
 
   return (<>
     {entries.length === 0
@@ -493,8 +493,8 @@ function DifferencePreview(props: {
                 }
               </td>
               <td>
-                {file.action === 'left-to-right' && `${props.diff.leftTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path} --> ${props.diff.rightTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path}`}
-                {file.action === 'right-to-left' && `${props.diff.rightTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path} --> ${props.diff.leftTree.fullPath}${sep}${props.relativeRootPath}${sep}${file.path}`}
+                {file.action === 'left-to-right' && `${Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, file.path)} --> ${Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, file.path)}`}
+                {file.action === 'right-to-left' && `${Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, file.path)} --> ${Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, file.path)}`}
               </td>
             </tr>)}
         </tbody>
