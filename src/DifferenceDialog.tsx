@@ -55,7 +55,7 @@ export default function DifferenceDialog(props: {
 
   return <>
     <div className="box">
-      <h2 className="title is-size-4">Differences between '{props.diff.leftTree.name}' and '{props.diff.rightTree.name}'</h2>
+      <h2 className="title is-size-4">Differences between '{props.diff.leftDiffName}' and '{props.diff.rightDiffName}'</h2>
       <div className="content is-fullheight">
         {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'list' && <DifferenceList diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
@@ -145,7 +145,7 @@ function DifferenceTree(props: {
         <div className="size"><strong>Time R</strong></div>
         <div className="size"><strong>&plusmn; Size</strong></div>
       </li>
-      <TreeDiffDir name="<root>" copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
+      <TreeDiffDir name={props.relativeRootPath === '' ? Path.sep : `...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
     </ul>
   </>;
 }

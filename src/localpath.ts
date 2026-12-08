@@ -48,3 +48,29 @@ export function join(...parts: string[])
 
   return path;
 }
+/*
+  Split a path on the separator
+*/
+export function splitPath(p1: string) {
+  return p1.split(sep);
+}
+
+/*
+  Take enough path parts from the end of two parts until they are different
+  E.g. /test1/aaa/test and /test999/bbb/test will yield 'aaa/test' and 'bbb/test'
+*/
+export function diffPath(path1: string, path2: string) {
+  const p1 = splitPath(path1).reverse();
+  const p2 = splitPath(path2).reverse();
+
+  // Count the number of common parts at the end
+  let n;
+
+  for (n = 0; n < Math.min(p1.length, p2.length); n++) {
+    if (p1[n].localeCompare(p2[n]) !== 0)
+      break;
+  }
+
+  // Return the first different part onwards
+  return [p1.slice(0, n + 1).reverse().join(sep), p2.slice(0, n + 1).reverse().join(sep)];
+}

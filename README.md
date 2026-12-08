@@ -35,7 +35,10 @@ To quickly open ne or two directories a startup, use:
 - Prevent loading loops through circular directory links (build entrymap while loading, skip already loaded directories)
 - Partial refresh (i.e. reload the current directory, not the entire tree)
 - Actually copy files through Rust backend
-- Ignore a directory (on both sides) and leave out of differences
+- BUG: when changing comparison mode, the ignore list is cleared
+- Bug: the current directory can stick around even when another directory is opened
+
+## Nice to have
 - Option to always show directories (for inspection and debugging)
 - [WONT'T FIX] Multi-pick two folders?
 - Add command line options?
@@ -58,7 +61,9 @@ To quickly open ne or two directories a startup, use:
 - Check for updates
 - Open the update URL
 - Display some more platform and OS information in the hover of the title
+- Ignore a directory (on both sides) and leave out of differences
+- Displaying the differences in a separate dialog (0.7.1)
+- Display the shortest difference path between two relative paths, i.e. ignore common parts at the end
 
 ## In progress
 
-- Displaying the differences in a separate dialog (0.7.1)

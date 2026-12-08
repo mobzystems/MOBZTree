@@ -6,9 +6,12 @@ export type DiffType = 'unchanged' | 'changed' | 'extra' | '???';
 
 export class TreeDiff {
   public diffMap = new Map<string, [DiffType, string]>();
+  public leftDiffName: string;
+  public rightDiffName: string;
 
   constructor(public leftTree: FileTree, public rightTree: FileTree, compareSize: boolean, compareTime: boolean) {
     this.diffMap = this.getAllDiffs(compareSize, compareTime);
+    [this.leftDiffName, this.rightDiffName] =  Path.diffPath(leftTree.fullPath, rightTree.fullPath);
   }
 
   protected getState(left: FileTree, right: FileTree, path: string, compareSize: boolean, compareTime: boolean): [DiffType, string] {
@@ -164,7 +167,7 @@ export class TreeDiff {
   }
 
   isIgnored = (relativePath: string) => this.ignoredPaths.has(relativePath);
-  
+
   isIgnoredRecursive(relativePath: string) {
     for (const ignoredPath of Array.from(this.ignoredPaths.keys())) {
       if (relativePath.startsWith(ignoredPath))
