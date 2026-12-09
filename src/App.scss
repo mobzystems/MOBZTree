@@ -227,6 +227,9 @@ html[data-theme=dark] {
 // Cells in a table.nowrap don't wrap
 table.nowrap>tbody>tr>td {
   white-space: nowrap;
+  .buttons {
+    flex-wrap: nowrap;
+  }
 }
 
 // Level-subitems stay in row form within mobile levels
