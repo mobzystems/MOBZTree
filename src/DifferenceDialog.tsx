@@ -47,7 +47,7 @@ class CopyOperation extends OperationBase {
       throw `Cannot create CopyOperation with action '${this.action}'`;
 
     if (this.overwrites())
-      this.description = `Replace "${this.sourcePath}" with "${this.destinationPath}"`;
+      this.description = `Copy "${this.sourcePath}" over "${this.destinationPath}"`;
     else
       this.description = `Copy "${this.sourcePath}" to "${this.destinationPath}"`;
   }
