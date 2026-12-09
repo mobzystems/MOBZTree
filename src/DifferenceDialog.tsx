@@ -7,7 +7,8 @@ import {
   collapsedIcon,
   expandedIcon,
   leftToRightIcon,
-  rightToLeftIcon
+  rightToLeftIcon,
+  deleteIcon
 } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { fsize, fsizediff } from './NumberFormat';
@@ -97,24 +98,24 @@ function CopyActionControl(props: {
 }) {
   return (<div className="buttons are-small has-addons">
     <button
-      className={`button ${props.left !== undefined ? 'is-danger' : 'is-primary'}${props.copyAction === 'right-to-left' ? '' : 'is-light'}`}
-      disabled={props.right === undefined}
+      className={`button ${props.left !== undefined ? 'is-danger' : 'is-primary'} ${props.copyAction === 'right-to-left' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('right-to-left')}
     >
-      <FontAwesomeIcon icon={rightToLeftIcon} />
+      <FontAwesomeIcon icon={props.right === undefined ? deleteIcon : rightToLeftIcon} />
     </button>
+
     <button
       className={`button is-info${props.copyAction === 'leave' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('leave')}
     >
       Leave
     </button>
+
     <button
-      className={`button ${props.right !== undefined ? 'is-danger' : 'is-primary'}${props.copyAction === 'left-to-right' ? '' : 'is-light'}`}
-      disabled={props.left === undefined}
+      className={`button ${props.right !== undefined ? 'is-danger' : 'is-primary'} ${props.copyAction === 'left-to-right' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('left-to-right')}
     >
-      <FontAwesomeIcon icon={leftToRightIcon} />
+      <FontAwesomeIcon icon={props.left === undefined ? deleteIcon : leftToRightIcon} />
     </button>
   </div>
   );
@@ -455,13 +456,13 @@ function DifferencePreview(props: {
 
   return (<>
     {entries.length === 0
-      ? <div className="notification is-warning">There are no files to copy</div>
+      ? <div className="notification is-warning">Nothing to do</div>
       : <table className="table is-fullwidth is-striped is-narrow nowrap">
         <thead>
           <tr>
             <th>Name</th>
             <th align="center">Action</th>
-            <th>Command</th>
+            <th>Operation</th>
           </tr>
         </thead>
         <tbody>
@@ -470,7 +471,9 @@ function DifferencePreview(props: {
               path: path,
               action: props.copyActions.get(path),
               left: props.diff.leftTree.getFile(path),
-              right: props.diff.rightTree.getFile(path)
+              right: props.diff.rightTree.getFile(path),
+              leftfullPath: Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, path),
+              rightFullPath: Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, path),
             }))
             .map(file => <tr key={file.path}>
               <td>{file.path}</td>
@@ -481,13 +484,13 @@ function DifferencePreview(props: {
                       <FontAwesomeIcon icon={rightToLeftIcon} />
                     </span>
                     <span className={`icon ${file.right !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                      <FontAwesomeIcon icon={leftToRightIcon} />
+                      <FontAwesomeIcon icon={file.left === undefined ? deleteIcon : leftToRightIcon} />
                     </span>
                   </>
                   : (file.action === 'right-to-left'
                     ? <>
                       <span className={`icon ${file.left !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                        <FontAwesomeIcon icon={rightToLeftIcon} />
+                        <FontAwesomeIcon icon={file.right === undefined ? deleteIcon : rightToLeftIcon} />
                       </span>
                       <span className="icon has-text-light">
                         <FontAwesomeIcon icon={leftToRightIcon} />
@@ -497,8 +500,20 @@ function DifferencePreview(props: {
                 }
               </td>
               <td>
-                {file.action === 'left-to-right' && `${Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, file.path)} --> ${Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, file.path)}`}
-                {file.action === 'right-to-left' && `${Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, file.path)} --> ${Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, file.path)}`}
+                {file.action === 'left-to-right' &&
+                  (
+                    file.left === undefined
+                      ? `Delete "${file.rightFullPath}"`
+                      : `Copy "${file.leftfullPath}" to "${file.rightFullPath}"`
+                  )
+                }
+                {file.action === 'right-to-left' &&
+                  (
+                    file.right === undefined
+                    ? `Delete "${file.leftfullPath}"`
+                    : `Copy "${file.rightFullPath}" to "${file.leftfullPath}"`
+                  )
+                }
               </td>
             </tr>)}
         </tbody>

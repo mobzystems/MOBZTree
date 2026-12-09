@@ -39,7 +39,6 @@ To quickly open ne or two directories a startup, use:
 - Bug: the current directory can stick around even when another directory is opened
 - Button to swap left and right tree
 - Introduce "merge strategy": copy left to right/right to left, how to deal with extra files
-- Copying a non-existent file to an existing file is in fact a delete operation
 
 ## Nice to have
 - Option to always show directories (for inspection and debugging)
@@ -67,6 +66,7 @@ To quickly open ne or two directories a startup, use:
 - Ignore a directory (on both sides) and leave out of differences
 - Displaying the differences in a separate dialog (0.7.1)
 - Display the shortest difference path between two relative paths, i.e. ignore common parts at the end
+- Copying a non-existent file to an existing file is in fact a delete operation
 
 ## In progress
 
