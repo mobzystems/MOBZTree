@@ -182,7 +182,7 @@ export default function DifferenceDialog(props: {
             <div className="has-text-small">Path: &hellip;{Path.sep}{props.relativeRootPath}</div>
           </div> */}
           <div className="level-item">
-            Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'copy').length} copy)
+            <span className="has-text-small">Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'copy').length} copy)</span>
           </div>
         </div>
         <div className="level-right">
@@ -407,7 +407,7 @@ function TreeDiffDir(props: {
           state: state,
           left: props.left?.files.find(d => d.name === fileName),
           right: props.right?.files.find(d => d.name === fileName),
-          relativePath: Path.join(props.relativePath, fileName) // props.relativePath === '' ? fileName : props.relativePath + Path.sep() + fileName
+          relativePath: Path.join(props.relativePath, fileName)
         }))
         .filter(item => item.state !== 'both' || props.diff.diffMap.get(item.relativePath)![0] !== 'unchanged')
         .map((item) => <li key={item.fileName}>
