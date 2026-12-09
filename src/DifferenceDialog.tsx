@@ -160,7 +160,7 @@ export default function DifferenceDialog(props: {
             <div className="has-text-small">Path: &hellip;{Path.sep}{props.relativeRootPath}</div>
           </div> */}
           <div className="level-item">
-            Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'copy').length} copy)
+            <span className="has-text-small">Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'copy').length} copy)</span>
           </div>
         </div>
         <div className="level-right">
@@ -385,7 +385,7 @@ function TreeDiffDir(props: {
           state: state,
           left: props.left?.files.find(d => d.name === fileName),
           right: props.right?.files.find(d => d.name === fileName),
-          relativePath: Path.join(props.relativePath, fileName) // props.relativePath === '' ? fileName : props.relativePath + Path.sep() + fileName
+          relativePath: Path.join(props.relativePath, fileName)
         }))
         .filter(item => item.state !== 'both' || props.diff.diffMap.get(item.relativePath)![0] !== 'unchanged')
         .map((item) => <li key={item.fileName}>
@@ -547,26 +547,6 @@ function DifferencePreview(props: {
                 {operation.type === 'copy' && <span className={`icon ${(operation as CopyOperation).overwrites() ? 'has-text-warning' : 'has-text-success'}`}>
                   <FontAwesomeIcon icon={(operation as CopyOperation).action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
                 </span>}
-                {/* {operation.action === 'left-to-right'
-                  ? <>
-                    <span className="icon has-text-light">
-                      <FontAwesomeIcon icon={rightToLeftIcon} />
-                    </span>
-                    <span className={`icon ${operation.right !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                      <FontAwesomeIcon icon={operation.left === undefined ? deleteIcon : leftToRightIcon} />
-                    </span>
-                  </>
-                  : (operation.action === 'right-to-left'
-                    ? <>
-                      <span className={`icon ${operation.left !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                        <FontAwesomeIcon icon={operation.right === undefined ? deleteIcon : rightToLeftIcon} />
-                      </span>
-                      <span className="icon has-text-light">
-                        <FontAwesomeIcon icon={leftToRightIcon} />
-                      </span>
-                    </>
-                    : '???')
-                } */}
               </td>
               <td>
                 <span className="tag is-light">{operation.type}</span>
