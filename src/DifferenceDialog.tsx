@@ -17,36 +17,52 @@ import * as Path from './localpath';
 type ReportType = 'tree' | 'list' | 'preview';
 type UniqueState = 'both' | 'leftOnly' | 'rightOnly';
 type CopyAction = 'leave' | 'left-to-right' | 'right-to-left';
-type OperationType = 'copy' | 'delete' | 'leave'; // 'leave' has no associated operation
+// type OperationType = 'copy' | 'delete' | 'leave'; // 'leave' has no associated operation
 
-class FileOperation {
-  constructor(public type: OperationType, public path: string, public operation: string) { }
+class OperationBase {
+  constructor(public path: string, public description: string) { }
 }
 
-class CopyOperation extends FileOperation {
-  public leftFullPath: string;
-  public rightFullPath: string;
+class CopyOperation extends OperationBase {
+  readonly type = 'copy' as const;
+
+  public sourcePath: string;
+  public destinationPath: string;
 
   constructor(diff: TreeDiff, path: string, public action: CopyAction, public left: TreeFile | undefined, public right: TreeFile | undefined) {
-    super('copy', path, '');
+    super(path, '');
 
+    // Either of these may be Nothing, in which case the companion file does not exist and is created when prtforming the copy operation
     this.left = diff.leftTree.getFile(path);
     this.right = diff.rightTree.getFile(path);
 
-    this.leftFullPath = Path.join(diff.leftTree.fullPath, path);
-    this.rightFullPath = Path.join(diff.rightTree.fullPath, path);
+    const leftFullPath = Path.join(diff.leftTree.fullPath, path);
+    const rightFullPath = Path.join(diff.rightTree.fullPath, path);
 
-    this.operation = (this.action === 'left-to-right' ? `Copy "${this.leftFullPath}" to "${this.rightFullPath}"` : `Copy "${this.rightFullPath}" to "${this.leftFullPath}"`);
+    if (this.action === 'left-to-right')
+      [this.sourcePath, this.destinationPath] = [leftFullPath, rightFullPath];
+    else if (this.action === 'right-to-left')
+      [this.sourcePath, this.destinationPath] = [rightFullPath, leftFullPath];
+    else
+      throw `Cannot create CopyOperation with action '${this.action}'`;
+
+    if (this.overwrites())
+      this.description = `Replace "${this.sourcePath}" with "${this.destinationPath}"`;
+    else
+      this.description = `Copy "${this.sourcePath}" to "${this.destinationPath}"`;
   }
 
+  // Is this an overwriting operation?
   overwrites = () => this.left !== undefined && this.right !== undefined;
 }
 
-class DeleteOperation extends FileOperation {
+class DeleteOperation extends OperationBase {
+  readonly type = 'delete' as const;
+
   public fullPath: string;
 
   constructor(diff: TreeDiff, path: string, file: TreeFile) {
-    super('delete', path, '');
+    super(path, '');
 
     if (diff.leftTree.getFile(path) === file) {
       this.fullPath = Path.join(diff.leftTree.fullPath, path);
@@ -59,15 +75,21 @@ class DeleteOperation extends FileOperation {
     } else {
       throw `Cannot delete ${path}: invalid operation`;
     }
-    this.operation = `Delete "${this.fullPath}"`;
+
+    this.description = `Delete "${this.fullPath}"`;
   }
 }
 
-class InvalidOperation extends FileOperation {
+class InvalidOperation extends OperationBase {
+  readonly type = 'leave' as const;
+
   constructor(path: string) {
-    super('leave', path, '');
+    super(path, '');
   }
 }
+
+type FileOperation = CopyOperation | DeleteOperation | InvalidOperation;
+
 const defaultCopyAction = (left: DiskItem | undefined, right: DiskItem | undefined) => (left === undefined ? 'right-to-left' : (right === undefined ? 'left-to-right' : 'leave'));
 
 /*
@@ -83,7 +105,7 @@ export default function DifferenceDialog(props: {
   const [style, setStyle] = useState<ReportType>('tree');
   const [copyActions, setCopyActions] = useState(() => createCopyActions());
 
-  const operations = useMemo(() => {
+  const operations = useMemo((): FileOperation[] => {
     return Array.from(props.diff.diffMap.entries())
       .filter(([path]) =>
         // The entry is part of the relative path
@@ -541,36 +563,26 @@ function DifferencePreview(props: {
             .map(operation => <tr key={operation.path}>
               <td>{operation.path}</td>
               <td align="center">
-                {operation.type === 'delete' && <span className="icon has-text-danger">
-                  <FontAwesomeIcon icon={deleteIcon} />
-                </span>}
-                {operation.type === 'copy' && <span className={`icon ${(operation as CopyOperation).overwrites() ? 'has-text-warning' : 'has-text-success'}`}>
-                  <FontAwesomeIcon icon={(operation as CopyOperation).action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
-                </span>}
-                {/* {operation.action === 'left-to-right'
-                  ? <>
-                    <span className="icon has-text-light">
-                      <FontAwesomeIcon icon={rightToLeftIcon} />
-                    </span>
-                    <span className={`icon ${operation.right !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                      <FontAwesomeIcon icon={operation.left === undefined ? deleteIcon : leftToRightIcon} />
-                    </span>
-                  </>
-                  : (operation.action === 'right-to-left'
-                    ? <>
-                      <span className={`icon ${operation.left !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                        <FontAwesomeIcon icon={operation.right === undefined ? deleteIcon : rightToLeftIcon} />
-                      </span>
-                      <span className="icon has-text-light">
-                        <FontAwesomeIcon icon={leftToRightIcon} />
-                      </span>
-                    </>
-                    : '???')
-                } */}
+                {operation.type === 'delete' &&
+                  <span className="icon has-text-danger" title="This operation will delete the extra file">
+                    <FontAwesomeIcon icon={deleteIcon} />
+                  </span>
+                }
+                {operation.type === 'copy' &&
+                  <span 
+                    className={`icon ${operation.overwrites() ? 'has-text-warning' : 'has-text-success'}`}
+                    title={operation.overwrites() ? 'This operation will replace the destination file' : 'This operation will create the extra file'}
+                  >
+                    <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
+                  </span>
+                }
+                {operation.type === 'leave' &&
+                  <span className="has-text-danger">???</span>
+                }
               </td>
               <td>
-                <span className="tag is-light">{operation.type}</span>
-                {operation.operation}
+                {/* <span className="tag is-light">{operation.type}</span> */}
+                {operation.description}
               </td>
             </tr>)}
         </tbody>
