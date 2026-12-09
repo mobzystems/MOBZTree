@@ -17,6 +17,7 @@ import * as Path from './localpath';
 type ReportType = 'tree' | 'list' | 'preview';
 type UniqueState = 'both' | 'leftOnly' | 'rightOnly';
 type CopyAction = 'leave' | 'left-to-right' | 'right-to-left';
+type Operation = 'copy' | 'delete' | 'leave'; // 'leave' has no associated operation
 
 const defaultCopyAction = (left: DiskItem | undefined, right: DiskItem | undefined) => (left === undefined ? 'right-to-left' : (right === undefined ? 'left-to-right' : 'leave'));
 
@@ -33,20 +34,63 @@ export default function DifferenceDialog(props: {
   const [style, setStyle] = useState<ReportType>('tree');
   const [copyActions, setCopyActions] = useState(() => createCopyActions());
 
+  const operations = useMemo(() => {
+    return Array.from(props.diff.diffMap.entries())
+      .filter(([path]) =>
+        // The entry is part of the relative path
+        path.startsWith(props.relativeRootPath) &&
+        // It is not ignored
+        !props.diff.isIgnoredRecursive(path) &&
+        // One or more of the entries is a file
+        (props.diff.leftTree.getFile(path) !== undefined || props.diff.rightTree.getFile(path) !== undefined) &&
+        // It has a non-leave copy action
+        copyActions.get(path)! !== 'leave'
+      )
+      // TODO: sort on base directory first
+      .sort(([path1], [path2]) => path1.localeCompare(path2))
+      .map(([path]) => ({
+        path: path,
+        action: copyActions.get(path)!,
+        left: props.diff.leftTree.getFile(path),
+        right: props.diff.rightTree.getFile(path),
+        leftfullPath: Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, path),
+        rightFullPath: Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, path),
+      }))
+      .map(file => {
+        let operation: string;
+        let operationType: Operation;
+
+        if (file.action === 'left-to-right') {
+          if (file.left === undefined) {
+            operation = `Delete "${file.rightFullPath}"`;
+            operationType = 'delete'
+          } else {
+            operation = `Copy "${file.leftfullPath}" to "${file.rightFullPath}"`;
+            operationType = 'copy';
+          }
+        } else if (file.action === 'right-to-left') {
+          if (file.right === undefined) {
+            operation = `Delete "${file.leftfullPath}"`;
+            operationType = 'delete';
+          } else {
+            operation = `Copy "${file.rightFullPath}" to "${file.leftfullPath}"`;
+            operationType = 'copy';
+          }
+        } else {
+          operation = '???';
+          operationType = 'leave'
+        }
+
+        return { ...file, operation: operation, operationType }
+      });
+  }, [props, copyActions]);
+
   function createCopyActions() {
     const m = new Map<string, CopyAction>();
     for (const path of props.diff.diffMap.keys())
       m.set(path, defaultCopyAction(props.diff.leftTree.getEntry(path), props.diff.rightTree.getEntry(path)));
     return m;
   }
-
-  //   // Set up an map of CopyAction for every item in the diff tree
-  // const copyActions = useMemo(() => {
-  //   const m = new Map<string, CopyAction>();
-  //   for (const path of props.diff.diffMap.keys())
-  //     m.set(path, defaultCopyAction(props.diff.leftTree.getEntry(path), props.diff.rightTree.getEntry(path)));
-  //   return m;
-  // }, [props.diff]);
 
   function updateCopyAction(path: string, action: CopyAction) {
     const m = new Map<string, CopyAction>(copyActions);
@@ -60,7 +104,7 @@ export default function DifferenceDialog(props: {
       <div className="content is-fullheight">
         {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'list' && <DifferenceList diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
-        {style === 'preview' && <DifferencePreview diff={props.diff} copyActions={copyActions} relativeRootPath={props.relativeRootPath} />}
+        {style === 'preview' && <DifferencePreview diff={props.diff} operations={operations} relativeRootPath={props.relativeRootPath} />}
       </div>
       <div className="level is-mobile">
         <div className="level-left">
@@ -68,11 +112,14 @@ export default function DifferenceDialog(props: {
             <div className="buttons is-right has-addons">
               <button className={`button is-small ${style === 'tree' ? 'is-info' : ''}`} onClick={() => setStyle('tree')}>Tree</button>
               <button className={`button is-small ${style === 'list' ? 'is-info' : ''}`} onClick={() => setStyle('list')}>List</button>
-              <button className={`button is-small ${style === 'preview' ? 'is-info' : ''}`} onClick={() => setStyle('preview')}>Preview</button>
+              <button className={`button is-small ${style === 'preview' ? 'is-info' : ''}`} disabled={operations.length === 0} onClick={() => setStyle('preview')}>Preview</button>
             </div>
           </div>
-          <div className="level-item">
+          {/* <div className="level-item">
             <div className="has-text-small">Path: &hellip;{Path.sep}{props.relativeRootPath}</div>
+          </div> */}
+          <div className="level-item">
+            Number of operations: {operations.length} ({operations.filter(o => o.operationType === 'delete').length} delete, {operations.filter(o => o.operationType === 'copy').length} copy)
           </div>
         </div>
         <div className="level-right">
@@ -434,28 +481,20 @@ function DiffListFileRow(props: {
 
 function DifferencePreview(props: {
   diff: TreeDiff,
-  copyActions: Map<string, CopyAction>,
+  operations: {
+    path: string,
+    action: CopyAction,
+    left: TreeFile | undefined,
+    right: TreeFile | undefined,
+    leftfullPath: string,
+    rightFullPath: string,
+    operation: string,
+    operationType: Operation
+  }[],
   relativeRootPath: string
 }) {
-  const entries = useMemo(() => {
-    return Array.from(props.diff.diffMap.entries())
-      .filter(([path]) =>
-        // The entry is part of the relative path
-        path.startsWith(props.relativeRootPath) &&
-        // It is not ignored
-        !props.diff.isIgnoredRecursive(path) &&
-        // One or more of the entries is a file
-        (props.diff.leftTree.getFile(path) !== undefined || props.diff.rightTree.getFile(path) !== undefined) &&
-        // It has a non-leave copy action
-        props.copyActions.get(path)! !== 'leave'
-      )
-      .sort(([path1], [path2]) => path1.localeCompare(path2))
-  }, [props]);
-
-  // const sep = Path.sep();
-
   return (<>
-    {entries.length === 0
+    {props.operations.length === 0
       ? <div className="notification is-warning">Nothing to do</div>
       : <table className="table is-fullwidth is-striped is-narrow nowrap">
         <thead>
@@ -466,31 +505,23 @@ function DifferencePreview(props: {
           </tr>
         </thead>
         <tbody>
-          {entries
-            .map(([path]) => ({
-              path: path,
-              action: props.copyActions.get(path),
-              left: props.diff.leftTree.getFile(path),
-              right: props.diff.rightTree.getFile(path),
-              leftfullPath: Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, path),
-              rightFullPath: Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, path),
-            }))
-            .map(file => <tr key={file.path}>
-              <td>{file.path}</td>
+          {props.operations
+            .map(operation => <tr key={operation.path}>
+              <td>{operation.path}</td>
               <td align="center">
-                {file.action === 'left-to-right'
+                {operation.action === 'left-to-right'
                   ? <>
                     <span className="icon has-text-light">
                       <FontAwesomeIcon icon={rightToLeftIcon} />
                     </span>
-                    <span className={`icon ${file.right !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                      <FontAwesomeIcon icon={file.left === undefined ? deleteIcon : leftToRightIcon} />
+                    <span className={`icon ${operation.right !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
+                      <FontAwesomeIcon icon={operation.left === undefined ? deleteIcon : leftToRightIcon} />
                     </span>
                   </>
-                  : (file.action === 'right-to-left'
+                  : (operation.action === 'right-to-left'
                     ? <>
-                      <span className={`icon ${file.left !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
-                        <FontAwesomeIcon icon={file.right === undefined ? deleteIcon : rightToLeftIcon} />
+                      <span className={`icon ${operation.left !== undefined ? 'has-text-danger' : 'has-text-success'}`}>
+                        <FontAwesomeIcon icon={operation.right === undefined ? deleteIcon : rightToLeftIcon} />
                       </span>
                       <span className="icon has-text-light">
                         <FontAwesomeIcon icon={leftToRightIcon} />
@@ -500,20 +531,8 @@ function DifferencePreview(props: {
                 }
               </td>
               <td>
-                {file.action === 'left-to-right' &&
-                  (
-                    file.left === undefined
-                      ? `Delete "${file.rightFullPath}"`
-                      : `Copy "${file.leftfullPath}" to "${file.rightFullPath}"`
-                  )
-                }
-                {file.action === 'right-to-left' &&
-                  (
-                    file.right === undefined
-                    ? `Delete "${file.leftfullPath}"`
-                    : `Copy "${file.rightFullPath}" to "${file.leftfullPath}"`
-                  )
-                }
+                <span className="tag is-light">{operation.operationType}</span>
+                {operation.operation}
               </td>
             </tr>)}
         </tbody>
