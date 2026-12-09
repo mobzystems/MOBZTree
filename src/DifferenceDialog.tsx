@@ -10,7 +10,7 @@ import {
   rightToLeftIcon
 } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { f, fs } from './NumberFormat';
+import { fsize, fsizediff } from './NumberFormat';
 import * as Path from './localpath';
 
 type ReportType = 'tree' | 'list' | 'preview';
@@ -55,7 +55,7 @@ export default function DifferenceDialog(props: {
 
   return <>
     <div className="box">
-      <h2 className="title is-size-4">Differences between '{props.diff.leftDiffName}' and '{props.diff.rightDiffName}'</h2>
+      <h2 className="title is-size-4"><em>{Path.join(props.diff.leftDiffName, props.relativeRootPath)}</em> vs. <em>{Path.join(props.diff.rightDiffName, props.relativeRootPath)}</em></h2>
       <div className="content is-fullheight">
         {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'list' && <DifferenceList diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
@@ -137,12 +137,18 @@ function DifferenceTree(props: {
   return <>
     <ul className="tree">
       <li>
-        <div className="name"><strong>Name</strong></div>
-        <div className="size"><strong>Size L</strong></div>
-        <div className="size"><strong>Time L</strong></div>
+        <div className="name">
+          <span className="icon-text">
+            <span className="icon"></span>
+            <span className="icon"></span>
+          </span>
+          <strong>Name</strong>
+        </div>
+        <div className="size"><strong>Size</strong></div>
+        <div className="size"><strong>Time</strong></div>
         <div className="action"><strong>Action</strong></div>
-        <div className="size"><strong>Size R</strong></div>
-        <div className="size"><strong>Time R</strong></div>
+        <div className="size"><strong>Size</strong></div>
+        <div className="size"><strong>Time</strong></div>
         <div className="size"><strong>&plusmn; Size</strong></div>
       </li>
       <TreeDiffDir name={props.relativeRootPath === '' ? Path.sep : `...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
@@ -176,7 +182,7 @@ function TreeDiffFile(props: {
     {props.left === undefined
       ? <div className="missing tag is-danger is-light">Not present</div>
       : <>
-        <div className="size">{f(props.left.size)}</div>
+        <div className="size">{fsize(props.left.size)}</div>
         <div className="time">{props.left.modifiedDate().toLocaleString()}</div>
       </>
     }
@@ -195,13 +201,11 @@ function TreeDiffFile(props: {
     {props.right === undefined
       ? <div className="tag missing is-danger is-light">Not present</div>
       : <>
-        {/* <div className="size">Right 1</div>
-              <div className="size">Right 2</div> */}
-        <div className="size">{f(props.right.size)}</div>
+        <div className="size">{fsize(props.right.size)}</div>
         <div className="time">{props.right.modifiedDate().toLocaleString()}</div>
       </>
     }
-    <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fs(props.right.size - props.left.size) : '-'}</div>
+    <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fsizediff(props.right.size, props.left.size) : '-'}</div>
   </>);
 }
 
@@ -258,19 +262,19 @@ function TreeDiffDir(props: {
       {props.left === undefined
         ? <div className="tag missing is-danger is-light">Not present</div>
         : <>
-          <div className="size">{f(props.left.size)}</div>
+          <div className="size">{fsize(props.left.size)}</div>
           <div className="time"></div>
         </>
       }
-      <div className="action">TODO</div>
+      <div className="action"><span className="tag is-warning">todo</span></div>
       {props.right === undefined
         ? <div className="tag missing is-danger is-light">Not present</div>
         : <>
-          <div className="size">{f(props.right.size)}</div>
+          <div className="size">{fsize(props.right.size)}</div>
           <div className="time"></div>
         </>
       }
-      <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fs(props.right.size - props.left.size) : '-'}</div>
+      <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fsizediff(props.right.size, props.left.size) : '-'}</div>
     </>
     {!ignored && !collapsed && <ul>
       {subdirectories.map(([dirName, state]) =>
@@ -404,7 +408,7 @@ function DiffListFileRow(props: {
       <td>{props.relativePath}</td>
       {props.leftItem
         ? <>
-          <td align="right">{f(props.leftItem.size)}</td>
+          <td align="right">{fsize(props.leftItem.size)}</td>
           <td>{props.leftItem.modifiedDate().toLocaleString()}</td>
         </>
         : <td align="center" colSpan={2}><span className="tag is-danger is-light missing">missing</span></td>
@@ -419,7 +423,7 @@ function DiffListFileRow(props: {
       </td>
       {props.rightItem
         ? <>
-          <td align="right">{f(props.rightItem.size)}</td>
+          <td align="right">{fsize(props.rightItem.size)}</td>
           <td>{props.rightItem.modifiedDate().toLocaleString()}</td>
         </>
         : <td align="center" colSpan={2}><span className="tag is-danger is-light missing">missing</span></td>

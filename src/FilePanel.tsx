@@ -1,6 +1,6 @@
 import { ReactElement, useEffect, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import * as Path from '@tauri-apps/api/path';
+import * as Path from './localpath';
 import { TreeDirectory, FileTree, TreeFile } from './FileTree';
 import { TreeDiff } from './TreeDiff';
 import {
@@ -15,7 +15,7 @@ import {
 } from './icons';
 import { openIcon } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { f, fs } from './NumberFormat'
+import { fsize, fsizediff } from './NumberFormat'
 import { Duration } from './DateTime';
 
 // The minimum time between state updates when loading directoy trees
@@ -294,14 +294,14 @@ function DirectoryItem(props: {
       }
     </td>
     <td align="center">{status}</td>
-    <td align="right">{f(props.directory.size)}</td>
+    <td align="right">{fsize(props.directory.size)}</td>
     {props.options.compareSize &&
       <td align="center">
         {
           companion &&
           // companion.isDirectory && 
           props.directory.size !== companion.size &&
-          <DiffSpan text={fs(props.directory.size - companion.size)} />
+          <DiffSpan text={fsizediff(props.directory.size, companion.size)} />
         }
       </td>
     }
@@ -368,7 +368,7 @@ function FileItem(props: {
   // set this to true.
   const [selected, setSelected] = useState(false);
 
-  const relativePath = props.tree.relativePath(props.directoryPath + Path.sep() + props.file.name);
+  const relativePath = props.tree.relativePath(props.directoryPath + Path.sep + props.file.name);
   const diffMap = props.diff?.diffMap.get(relativePath);
   const [text, style] = diffMap === undefined ? [undefined, undefined] : diffMap;
   const status = (style !== undefined && <div className={`tag ${style}`}>{text}</div>) || '-';
@@ -384,7 +384,7 @@ function FileItem(props: {
 
     if (props.options.compareSize) {
       if (props.file.size !== otherFile.size) {
-        extraSizeStatus = fs(props.file.size - otherFile.size);
+        extraSizeStatus = fsizediff(props.file.size, otherFile.size);
       }
     }
 
@@ -439,7 +439,7 @@ function FileItem(props: {
       </span>
     </td>
     <td align="center">{status}</td>
-    <td align="right">{f(props.file.size)}</td>
+    <td align="right">{fsize(props.file.size)}</td>
     {props.options.compareSize && <td align="center">{extraSizeStatus !== '' && <DiffSpan text={extraSizeStatus} />}</td>}
     <td>{props.file.modifiedDate().toLocaleString()}</td>
     {props.options.compareTime && <td align="center">{extraTimeStatus && <DiffSpan text={extraTimeStatus} />}</td>}
@@ -505,7 +505,7 @@ function Heading(props: {
       break;
     case 'loaded':
       heading = <>
-        <h2 className="title is-marginless is-size-5" title={props.status.tree.rootPath}>{props.status.tree.name}</h2>
+        <h2 className="title is-marginless is-size-5" title={props.status.tree.rootPath}>{Path.join(props.status.tree.name, props.status.tree.relativePath(props.status.currentDirectory.fullPath))}</h2>
         {/* <p className="help subtitle">{props.status.tree.rootPath}</p> */}
       </>;
       buttons = <>
@@ -586,7 +586,7 @@ function StatusBar(props: {
           <div className="level-item">
             {props.status.message !== undefined
               ? <span className="has-text-danger">{props.status.message}</span>
-              : <span className="has-text-small">{`...${Path.sep()}${props.status.tree.relativePath(props.status.currentDirectory.fullPath)}`}</span>
+              : <span className="has-text-small">{`...${Path.sep}${props.status.tree.relativePath(props.status.currentDirectory.fullPath)}`}</span>
             }
             {/* <span>[{props.refreshCount}]</span> */}
           </div>

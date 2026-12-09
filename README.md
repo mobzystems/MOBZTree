@@ -37,6 +37,9 @@ To quickly open ne or two directories a startup, use:
 - Actually copy files through Rust backend
 - BUG: when changing comparison mode, the ignore list is cleared
 - Bug: the current directory can stick around even when another directory is opened
+- Button to swap left and right tree
+- Introduce "merge strategy": copy left to right/right to left, how to deal with extra files
+- Copying a non-existent file to an existing file is in fact a delete operation
 
 ## Nice to have
 - Option to always show directories (for inspection and debugging)
