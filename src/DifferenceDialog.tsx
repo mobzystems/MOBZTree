@@ -17,8 +17,57 @@ import * as Path from './localpath';
 type ReportType = 'tree' | 'list' | 'preview';
 type UniqueState = 'both' | 'leftOnly' | 'rightOnly';
 type CopyAction = 'leave' | 'left-to-right' | 'right-to-left';
-type Operation = 'copy' | 'delete' | 'leave'; // 'leave' has no associated operation
+type OperationType = 'copy' | 'delete' | 'leave'; // 'leave' has no associated operation
 
+class FileOperation {
+  constructor(public type: OperationType, public path: string, public operation: string) { }
+}
+
+class CopyOperation extends FileOperation {
+  public leftFullPath: string;
+  public rightFullPath: string;
+
+  constructor(diff: TreeDiff, path: string, public action: CopyAction, public left: TreeFile | undefined, public right: TreeFile | undefined) {
+    super('copy', path, '');
+
+    this.left = diff.leftTree.getFile(path);
+    this.right = diff.rightTree.getFile(path);
+
+    this.leftFullPath = Path.join(diff.leftTree.fullPath, path);
+    this.rightFullPath = Path.join(diff.rightTree.fullPath, path);
+
+    this.operation = (this.action === 'left-to-right' ? `Copy "${this.leftFullPath}" to "${this.rightFullPath}"` : `Copy "${this.rightFullPath}" to "${this.leftFullPath}"`);
+  }
+
+  overwrites = () => this.left !== undefined && this.right !== undefined;
+}
+
+class DeleteOperation extends FileOperation {
+  public fullPath: string;
+
+  constructor(diff: TreeDiff, path: string, file: TreeFile) {
+    super('delete', path, '');
+
+    if (diff.leftTree.getFile(path) === file) {
+      this.fullPath = Path.join(diff.leftTree.fullPath, path);
+      if (diff.rightTree.getFile(path) !== undefined)
+        throw `Cannot delete ${path} on left tree: exists on right tree`;
+    } else if (diff.rightTree.getFile(path) === file) {
+      this.fullPath = Path.join(diff.rightTree.fullPath, path);
+      if (diff.leftTree.getFile(path) !== undefined)
+        throw `Cannot delete ${path} on right tree: exists on left tree`;
+    } else {
+      throw `Cannot delete ${path}: invalid operation`;
+    }
+    this.operation = `Delete "${this.fullPath}"`;
+  }
+}
+
+class InvalidOperation extends FileOperation {
+  constructor(path: string) {
+    super('leave', path, '');
+  }
+}
 const defaultCopyAction = (left: DiskItem | undefined, right: DiskItem | undefined) => (left === undefined ? 'right-to-left' : (right === undefined ? 'left-to-right' : 'leave'));
 
 /*
@@ -52,36 +101,28 @@ export default function DifferenceDialog(props: {
         path: path,
         action: copyActions.get(path)!,
         left: props.diff.leftTree.getFile(path),
-        right: props.diff.rightTree.getFile(path),
-        leftfullPath: Path.join(props.diff.leftTree.fullPath, props.relativeRootPath, path),
-        rightFullPath: Path.join(props.diff.rightTree.fullPath, props.relativeRootPath, path),
+        right: props.diff.rightTree.getFile(path)
       }))
       .map(file => {
-        let operation: string;
-        let operationType: Operation;
+        let operation: FileOperation;
 
         if (file.action === 'left-to-right') {
           if (file.left === undefined) {
-            operation = `Delete "${file.rightFullPath}"`;
-            operationType = 'delete'
+            operation = new DeleteOperation(props.diff, file.path, file.right!);
           } else {
-            operation = `Copy "${file.leftfullPath}" to "${file.rightFullPath}"`;
-            operationType = 'copy';
+            operation = new CopyOperation(props.diff, file.path, file.action, file.left, file.right);
           }
         } else if (file.action === 'right-to-left') {
           if (file.right === undefined) {
-            operation = `Delete "${file.leftfullPath}"`;
-            operationType = 'delete';
+            operation = new DeleteOperation(props.diff, file.path, file.left!);
           } else {
-            operation = `Copy "${file.rightFullPath}" to "${file.leftfullPath}"`;
-            operationType = 'copy';
+            operation = new CopyOperation(props.diff, file.path, file.action, file.left, file.right);
           }
         } else {
-          operation = '???';
-          operationType = 'leave'
+          operation = new InvalidOperation(file.path);
         }
 
-        return { ...file, operation: operation, operationType }
+        return operation;
       });
   }, [props, copyActions]);
 
@@ -119,7 +160,7 @@ export default function DifferenceDialog(props: {
             <div className="has-text-small">Path: &hellip;{Path.sep}{props.relativeRootPath}</div>
           </div> */}
           <div className="level-item">
-            Number of operations: {operations.length} ({operations.filter(o => o.operationType === 'delete').length} delete, {operations.filter(o => o.operationType === 'copy').length} copy)
+            Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'copy').length} copy)
           </div>
         </div>
         <div className="level-right">
@@ -481,16 +522,7 @@ function DiffListFileRow(props: {
 
 function DifferencePreview(props: {
   diff: TreeDiff,
-  operations: {
-    path: string,
-    action: CopyAction,
-    left: TreeFile | undefined,
-    right: TreeFile | undefined,
-    leftfullPath: string,
-    rightFullPath: string,
-    operation: string,
-    operationType: Operation
-  }[],
+  operations: FileOperation[],
   relativeRootPath: string
 }) {
   return (<>
@@ -509,7 +541,13 @@ function DifferencePreview(props: {
             .map(operation => <tr key={operation.path}>
               <td>{operation.path}</td>
               <td align="center">
-                {operation.action === 'left-to-right'
+                {operation.type === 'delete' && <span className="icon has-text-danger">
+                  <FontAwesomeIcon icon={deleteIcon} />
+                </span>}
+                {operation.type === 'copy' && <span className={`icon ${(operation as CopyOperation).overwrites() ? 'has-text-warning' : 'has-text-success'}`}>
+                  <FontAwesomeIcon icon={(operation as CopyOperation).action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
+                </span>}
+                {/* {operation.action === 'left-to-right'
                   ? <>
                     <span className="icon has-text-light">
                       <FontAwesomeIcon icon={rightToLeftIcon} />
@@ -528,10 +566,10 @@ function DifferencePreview(props: {
                       </span>
                     </>
                     : '???')
-                }
+                } */}
               </td>
               <td>
-                <span className="tag is-light">{operation.operationType}</span>
+                <span className="tag is-light">{operation.type}</span>
                 {operation.operation}
               </td>
             </tr>)}
