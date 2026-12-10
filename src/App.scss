@@ -197,6 +197,10 @@ html[data-theme=dark] {
       text-align: center;
     }
 
+    &>div.action>.tags {
+      justify-content: center;
+    }
+    
     &>div.size {
       text-align: right;
     }

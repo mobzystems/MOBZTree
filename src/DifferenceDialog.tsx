@@ -12,7 +12,7 @@ import {
   leaveIcon
 } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { fsize, fsizediff } from './NumberFormat';
+import { f, fsize, fsizediff } from './NumberFormat';
 import * as Path from './localpath';
 import { CountTag } from './tags';
 
@@ -209,8 +209,12 @@ export default function DifferenceDialog(props: {
 
   function createCopyActions() {
     const m = new Map<string, CopyAction>();
-    for (const path of props.diff.diffMap.keys())
-      m.set(path, defaultCopyAction(props.diff.leftTree.getEntry(path), props.diff.rightTree.getEntry(path)));
+    for (const path of props.diff.diffMap.keys()) {
+      const leftFile = props.diff.leftTree.getFile(path);
+      const rightFile = props.diff.rightTree.getFile(path);
+      if (leftFile !== undefined || rightFile !== undefined)
+        m.set(path, defaultCopyAction(leftFile, rightFile));
+    }
     return m;
   }
 
@@ -224,7 +228,7 @@ export default function DifferenceDialog(props: {
     <div className="box">
       <h2 className="title is-size-4"><em>{Path.join(props.diff.leftDiffName, props.relativeRootPath)}</em> vs. <em>{Path.join(props.diff.rightDiffName, props.relativeRootPath)}</em></h2>
       <div className="content is-fullheight">
-        {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} operations={operations} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
+        {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} /* operations={operations} */ setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'list' && <DifferenceList diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'preview' && <DifferencePreview diff={props.diff} operations={operations} relativeRootPath={props.relativeRootPath} />}
       </div>
@@ -270,7 +274,7 @@ function CopyActionControl(props: {
 }) {
   return (<div className="buttons are-small has-addons">
     <button
-      className={`button ${props.left !== undefined ? (props.right === undefined ? 'is-danger' : 'is-warning') : 'is-primary'} ${props.copyAction === 'right-to-left' ? '' : 'is-light'}`}
+      className={`button ${props.left !== undefined ? (props.right === undefined ? 'is-danger' : 'is-warning') : 'is-success'} ${props.copyAction === 'right-to-left' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('right-to-left')}
     >
       <FontAwesomeIcon icon={props.right === undefined ? deleteIcon : rightToLeftIcon} />
@@ -285,7 +289,7 @@ function CopyActionControl(props: {
     </button>
 
     <button
-      className={`button ${props.right !== undefined ? (props.left === undefined ? 'is-danger' : 'is-warning') : 'is-primary'} ${props.copyAction === 'left-to-right' ? '' : 'is-light'}`}
+      className={`button ${props.right !== undefined ? (props.left === undefined ? 'is-danger' : 'is-warning') : 'is-success'} ${props.copyAction === 'left-to-right' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('left-to-right')}
     >
       <FontAwesomeIcon icon={props.left === undefined ? deleteIcon : leftToRightIcon} />
@@ -302,7 +306,7 @@ function CopyActionControl(props: {
 function DifferenceTree(props: {
   diff: TreeDiff,
   copyActions: Map<string, CopyAction>,
-  operations: FileOperation[],
+  // operations: FileOperation[],
   setCopyAction: (path: string, action: CopyAction) => void
   relativeRootPath: string
 }) {
@@ -326,7 +330,7 @@ function DifferenceTree(props: {
         <div className="size"><strong>Time</strong></div>
         <div className="size"><strong>&plusmn; Size</strong></div>
       </li>
-      <TreeDiffDir name={props.relativeRootPath === '' ? Path.sep : `...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} operations={props.operations} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
+      <TreeDiffDir name={props.relativeRootPath === '' ? Path.sep : `...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} /* operations={props.operations} */ setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
     </ul>
   </>;
 }
@@ -390,7 +394,7 @@ function TreeDiffFile(props: {
 function TreeDiffDir(props: {
   name: string,
   copyActions: Map<string, CopyAction>,
-  operations: FileOperation[],
+  // operations: FileOperation[],
   relativePath: string,
   diff: TreeDiff,
   state: DirUniqueState,
@@ -433,7 +437,7 @@ function TreeDiffDir(props: {
 
   // Count all actions below our root path
   props.copyActions.forEach((action, path) => {
-    if (path.startsWith(props.relativePath + Path.sep)) {
+    if (path.startsWith(props.relativePath + Path.sep) && props.diff.diffMap.get(path)![0] !== 'unchanged') {
       switch (action) {
         case 'leave': leaveCount++; break;
         case 'left-to-right': leftToRightCount++; break;
@@ -467,19 +471,11 @@ function TreeDiffDir(props: {
         </>
       }
       <div className="action">
-        <div className="field is-grouped">
-          <div className="control">
-            <CountTag style="success" label="&laquo;" count={rightToLeftCount} />
-          </div>
-          <div className="control">
-            <CountTag style="warning" label="L" count={leaveCount} />
-          </div>
-          <div className="control">
-            <CountTag style="danger" label="&raquo;" count={leftToRightCount} />
-          </div>
-          {errorCount !== 0 && <div className="level-item">
-            <CountTag style="danger" label="Error" count={errorCount} />
-          </div>}
+        <div className="tags are-small has-addons">
+          <span className={`tag is-success${rightToLeftCount === 0 ? ' is-light' : ''}`}>{f(rightToLeftCount)}</span>
+          <span className={`tag is-info${leaveCount === 0 ? ' is-light' : ''}`}>{f(leaveCount)}</span>
+          <span className={`tag is-success${leftToRightCount === 0 ? ' is-light' : ''}`}>{f(leftToRightCount)}</span>
+          {errorCount !== 0 && <span className="tag is-danger">{errorCount}</span>}
         </div>
       </div>
       {props.right === undefined
@@ -495,7 +491,7 @@ function TreeDiffDir(props: {
       {subdirectories.map(([dirName, state]) =>
         <TreeDiffDir key={dirName}
           copyActions={props.copyActions}
-          operations={props.operations}
+          // operations={props.operations}
           setCopyAction={props.setCopyAction}
           name={dirName}
           diff={props.diff}
