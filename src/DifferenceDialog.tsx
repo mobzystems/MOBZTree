@@ -15,26 +15,45 @@ import { fsize, fsizediff } from './NumberFormat';
 import * as Path from './localpath';
 
 type ReportType = 'tree' | 'list' | 'preview';
-type UniqueState = 'both' | 'leftOnly' | 'rightOnly';
+
+// State of a directory
+type DirUniqueState = 'both' | 'leftOnly' | 'rightOnly';
+
+// What to do with a file. High level, leads to a more granular FileOperation
+// depending on whether the left and/or right file exist
 type CopyAction = 'leave' | 'left-to-right' | 'right-to-left';
-// type OperationType = 'copy' | 'delete' | 'leave'; // 'leave' has no associated operation
 
 class OperationBase {
-  constructor(public path: string, public description: string) { }
+  constructor(public readonly path: string, public description: string) { }
 }
 
+// Copy a file. Never used directly - serves as a base for AddOperation and ReplaceOperation
 class CopyOperation extends OperationBase {
-  readonly type = 'copy' as const;
+  // readonly type = 'copy' as const; No type!
 
-  public sourcePath: string;
-  public destinationPath: string;
+  protected readonly leftFile: TreeFile | undefined;
+  protected readonly rightFile: TreeFile | undefined;
 
-  constructor(diff: TreeDiff, path: string, public action: CopyAction, public left: TreeFile | undefined, public right: TreeFile | undefined) {
+  public readonly sourcePath: string;
+  public readonly destinationPath: string;
+
+  constructor(diff: TreeDiff, path: string, public action: CopyAction, left: TreeFile | undefined, right: TreeFile | undefined)
+  {
+    if (left === undefined && right === undefined) {
+      throw `CopyOperation: must provide at least one file to '${path}'`;
+    }  
+    
     super(path, '');
 
-    // Either of these may be Nothing, in which case the companion file does not exist and is created when prtforming the copy operation
-    this.left = diff.leftTree.getFile(path);
-    this.right = diff.rightTree.getFile(path);
+    // Find both files in their respective trees
+    this.leftFile = diff.leftTree.getFile(path);
+    this.rightFile = diff.rightTree.getFile(path);
+
+    // Make sure each belongs to the correct tree if not undefined
+    if (left !== undefined && this.leftFile === undefined)
+      throw `CopyOperation: cannot find '${path}' in left tree`;
+    if (right !== undefined && this.rightFile === undefined)
+      throw `CopyOperation: cannot find '${path}' in left tree`;
 
     const leftFullPath = Path.join(diff.leftTree.fullPath, path);
     const rightFullPath = Path.join(diff.rightTree.fullPath, path);
@@ -46,16 +65,51 @@ class CopyOperation extends OperationBase {
     else
       throw `Cannot create CopyOperation with action '${this.action}'`;
 
-    if (this.overwrites())
-      this.description = `Copy "${this.sourcePath}" over "${this.destinationPath}"`;
-    else
-      this.description = `Copy "${this.sourcePath}" to "${this.destinationPath}"`;
+    // This description should be overwritten by a derived class
+    this.description = `[ERROR] Copy "${this.sourcePath}" to "${this.destinationPath}"`;
   }
-
-  // Is this an overwriting operation?
-  overwrites = () => this.left !== undefined && this.right !== undefined;
 }
 
+// Replace the destination with the source (i.e. copy source to destination)
+// BOTH SOURCE AND DESTINATION MUST EXIST
+class ReplaceOperation extends CopyOperation {
+  readonly type = 'replace' as const;
+
+  constructor(diff: TreeDiff, path: string, action: CopyAction, left: TreeFile, right: TreeFile) {
+    super(diff, path, action, left, right);
+
+    if (this.leftFile === undefined)
+      throw `${this.type}: cannot find '${path}' in left tree`;
+    if (this.rightFile === undefined)
+      throw `${this.type}: cannot find '${path}' in right tree`;
+
+    this.description = `Copy "${this.sourcePath}" over "${this.destinationPath}"`;
+  }
+}
+
+// Add a (missing) file. 
+class AddOperation extends CopyOperation {
+  readonly type = 'add' as const;
+
+  constructor(diff: TreeDiff, path: string, action: CopyAction, left: TreeFile | undefined, right: TreeFile | undefined) {
+    // Only one e of left and right should be provided
+    super(diff, path, action, left, right);
+
+    if ((left === undefined) === (right === undefined)) {
+      throw `${this.type}: only one file should be provided for '${path}'`;
+    }
+
+    // If we specified a left/right item, it should exist
+    if (left !== undefined && this.leftFile === undefined)
+      throw `${this.type}: cannot find '${path}' in left tree`;
+    if (right !== undefined && this.rightFile === undefined)
+      throw `${this.type}: cannot find '${path}' in right tree`;
+
+    this.description = `Add "${this.sourcePath}" to "${this.destinationPath}"`;
+  }
+}
+
+// Delete an (extra) file
 class DeleteOperation extends OperationBase {
   readonly type = 'delete' as const;
 
@@ -88,7 +142,7 @@ class InvalidOperation extends OperationBase {
   }
 }
 
-type FileOperation = CopyOperation | DeleteOperation | InvalidOperation;
+type FileOperation = AddOperation | ReplaceOperation | DeleteOperation | InvalidOperation;
 
 const defaultCopyAction = (left: DiskItem | undefined, right: DiskItem | undefined) => (left === undefined ? 'right-to-left' : (right === undefined ? 'left-to-right' : 'leave'));
 
@@ -131,14 +185,18 @@ export default function DifferenceDialog(props: {
         if (file.action === 'left-to-right') {
           if (file.left === undefined) {
             operation = new DeleteOperation(props.diff, file.path, file.right!);
+          } else if (file.right === undefined) {
+            operation = new AddOperation(props.diff, file.path, file.action, file.left, file.right);
           } else {
-            operation = new CopyOperation(props.diff, file.path, file.action, file.left, file.right);
+            operation = new ReplaceOperation(props.diff, file.path, file.action, file.left, file.right);
           }
         } else if (file.action === 'right-to-left') {
           if (file.right === undefined) {
             operation = new DeleteOperation(props.diff, file.path, file.left!);
+          } else if (file.left === undefined) {
+            operation = new AddOperation(props.diff, file.path, file.action, file.left, file.right);
           } else {
-            operation = new CopyOperation(props.diff, file.path, file.action, file.left, file.right);
+            operation = new ReplaceOperation(props.diff, file.path, file.action, file.left, file.right);
           }
         } else {
           operation = new InvalidOperation(file.path);
@@ -182,7 +240,7 @@ export default function DifferenceDialog(props: {
             <div className="has-text-small">Path: &hellip;{Path.sep}{props.relativeRootPath}</div>
           </div> */}
           <div className="level-item">
-            <span className="has-text-small">Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'copy').length} copy)</span>
+            <span className="has-text-small">Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'replace').length} replace, {operations.filter(o => o.type === 'add').length} add)</span>
           </div>
         </div>
         <div className="level-right">
@@ -328,7 +386,7 @@ function TreeDiffDir(props: {
   copyActions: Map<string, CopyAction>
   relativePath: string,
   diff: TreeDiff,
-  state: UniqueState,
+  state: DirUniqueState,
   left: TreeDirectory | undefined,
   right: TreeDirectory | undefined,
   collapsed: boolean,
@@ -339,7 +397,7 @@ function TreeDiffDir(props: {
 
   // Assign each directory in the left and right trees a UniqueState
   function mergeDiskItems(left: DiskItem[] | undefined, right: DiskItem[] | undefined) {
-    const map = new Map<string, UniqueState>();
+    const map = new Map<string, DirUniqueState>();
     if (left)
       left.forEach(item => map.set(item.name, 'leftOnly'));
     if (right) {
@@ -568,10 +626,18 @@ function DifferencePreview(props: {
                     <FontAwesomeIcon icon={deleteIcon} />
                   </span>
                 }
-                {operation.type === 'copy' &&
-                  <span 
-                    className={`icon ${operation.overwrites() ? 'has-text-warning' : 'has-text-success'}`}
-                    title={operation.overwrites() ? 'This operation will replace the destination file' : 'This operation will create the extra file'}
+                {operation.type === 'add' &&
+                  <span
+                    className="icon has-text-success"
+                    title="This operation will create the extra file"
+                  >
+                    <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
+                  </span>
+                }
+                {operation.type === 'replace' &&
+                  <span
+                    className="icon has-text-warning"
+                    title="This operation will replace the destination file"
                   >
                     <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
                   </span>
