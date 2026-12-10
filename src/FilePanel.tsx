@@ -18,6 +18,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { fsize, fsizediff } from './NumberFormat'
 import { Duration } from './DateTime';
 import { CountTag } from './tags';
+import { OverflowLabel } from './OverflowLabel';
 
 // The minimum time between state updates when loading directoy trees
 const MIN_TIME_BETWEEN_UPDATES = 500;
@@ -574,7 +575,7 @@ function StatusBar(props: {
         </div>
       </div>;
     case 'loading':
-      return <span className="is-italic is-float-right nowrap">{props.loadingPath ?? props.status.requestedPath}&hellip;</span>
+      return <OverflowLabel>{(props.loadingPath ?? props.status.requestedPath)}&hellip;</OverflowLabel>
     case 'loaded':
       return <div className="level is-mobile">
         <div className="level-left">

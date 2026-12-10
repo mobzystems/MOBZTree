@@ -273,6 +273,19 @@ td .tag.missing {
 .has-text-small {
   font-size: small;
 }
+
+// An auto-fit span right justifies its first child when it's too wide
+// Used by OverflowLabel to limit the display of long path names
+.auto-fit {
+  overflow: hidden;
+  text-wrap: nowrap;
+  display: flex;
+  // border: solid 1px green;
+
+  &.overflow {
+    justify-content: flex-end;
+  }
+}
 // .table tr.is-selected {
 //     background-color: var(--bulma-table-row-active-background-color);
 //     color: var(--bulma-table-row-active-color);
