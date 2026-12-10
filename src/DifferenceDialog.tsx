@@ -161,8 +161,8 @@ export default function DifferenceDialog(props: {
   const [copyActions, setCopyActions] = useState(() => createCopyActions());
 
   const operations = useMemo((): FileOperation[] => {
-    return Array.from(props.diff.diffMap.entries())
-      .filter(([path]) =>
+    return Array.from(props.diff.diffMap.keys())
+      .filter(path =>
         // The entry is part of the relative path
         path.startsWith(props.relativeRootPath) &&
         // It is not ignored
@@ -173,8 +173,8 @@ export default function DifferenceDialog(props: {
         copyActions.get(path)! !== 'leave'
       )
       // TODO: sort on base directory first
-      .sort(([path1], [path2]) => path1.localeCompare(path2))
-      .map(([path]) => ({
+      .sort((path1, path2) => path1.localeCompare(path2))
+      .map((path) => ({
         path: path,
         action: copyActions.get(path)!,
         left: props.diff.leftTree.getFile(path),
@@ -437,7 +437,7 @@ function TreeDiffDir(props: {
 
   // Count all actions below our root path
   props.copyActions.forEach((action, path) => {
-    if (path.startsWith(props.relativePath + Path.sep) && props.diff.diffMap.get(path)![0] !== 'unchanged') {
+    if (path.startsWith(props.relativePath + Path.sep) && props.diff.diffMap.get(path)! !== 'unchanged') {
       switch (action) {
         case 'leave': leaveCount++; break;
         case 'left-to-right': leftToRightCount++; break;
@@ -510,7 +510,7 @@ function TreeDiffDir(props: {
           right: props.right?.files.find(d => d.name === fileName),
           relativePath: Path.join(props.relativePath, fileName)
         }))
-        .filter(item => item.state !== 'both' || props.diff.diffMap.get(item.relativePath)![0] !== 'unchanged')
+        .filter(item => item.state !== 'both' || props.diff.diffMap.get(item.relativePath)! !== 'unchanged')
         .map((item) => <li key={item.fileName}>
           <TreeDiffFile {...item}
             copyAction={props.copyActions.get(item.relativePath)!}
@@ -568,15 +568,15 @@ function DiffListRows(props: {
   // Calculate an array of changed entries
   const changedEntries = useMemo(() => {
     return Array.from(props.diff.diffMap.entries())
-      .filter(([key, value]) =>
+      .filter(([path, diff]) =>
         // The entry is part of the relative path
-        key.startsWith(props.relativeRootPath) &&
+        path.startsWith(props.relativeRootPath) &&
         // It is not ignored
-        !props.diff.isIgnoredRecursive(key) &&
+        !props.diff.isIgnoredRecursive(path) &&
         // One or more of the entries is a file
-        (props.diff.leftTree.getFile(key) !== undefined || props.diff.rightTree.getFile(key) !== undefined) &&
+        (props.diff.leftTree.getFile(path) !== undefined || props.diff.rightTree.getFile(path) !== undefined) &&
         // It's not unchanged
-        value[0] !== 'unchanged'
+        diff !== 'unchanged'
       )
       .sort(([key1,], [key2,]) => key1.localeCompare(key2))
   }, [props]);

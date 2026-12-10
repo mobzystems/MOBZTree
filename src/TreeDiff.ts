@@ -5,7 +5,7 @@ import * as Path from './localpath';
 export type DiffType = 'unchanged' | 'changed' | 'extra' | '???';
 
 export class TreeDiff {
-  public diffMap = new Map<string, [DiffType, string]>();
+  public diffMap = new Map<string, DiffType>();
   public leftDiffName: string;
   public rightDiffName: string;
 
@@ -14,17 +14,17 @@ export class TreeDiff {
     [this.leftDiffName, this.rightDiffName] =  Path.diffPath(leftTree.fullPath, rightTree.fullPath);
   }
 
-  protected getState(left: FileTree, right: FileTree, path: string, compareSize: boolean, compareTime: boolean): [DiffType, string] {
+  protected getState(left: FileTree, right: FileTree, path: string, compareSize: boolean, compareTime: boolean): DiffType {
     const leftItem = left.getEntry(path);
     const rightItem = right.getEntry(path);
 
     // Item appears in left tree only
     if (leftItem !== undefined && rightItem === undefined)
-      return ['extra', 'is-success'];
+      return 'extra';
 
     // Right tree only
     else if (leftItem === undefined && rightItem !== undefined)
-      return ['extra', 'is-success'];
+      return 'extra';
 
     // Both items are undefined - that's an error
     else if (leftItem === undefined && rightItem === undefined)
@@ -42,22 +42,22 @@ export class TreeDiff {
           (!compareTime || leftItem.modifiedTime === rightItem.modifiedTime) &&
           (!compareSize || leftItem.size === rightItem.size)
         )
-          return ['unchanged', 'is-white'];
+          return 'unchanged';
         else
-          return ['changed', 'is-warning'];
+          return 'changed';
       } else if (!leftIsFile && !rightIsFile) {
         // Handle directories. In this phase, we just return "unchanged"
         // because the directory is present in both trees
-        return ['unchanged', 'is-white'];
+        return 'unchanged';
       } else
         // One file, one directory
-        return ['extra', 'is-success'];
+        return 'extra';
     }
 
     throw new Error(`Unhandled case in TreeDiff.ts comparing '${path}'`);
   }
 
-  protected processDir(diffs: Map<string, [DiffType, string]>, directory: TreeDirectory, tree: FileTree, otherTree: FileTree, compareSize: boolean, compareTime: boolean) {
+  protected processDir(diffs: Map<string, DiffType>, directory: TreeDirectory, tree: FileTree, otherTree: FileTree, compareSize: boolean, compareTime: boolean) {
     // First loop over all our own files, counting states
     let unchangedCount = 0;
     let changedCount = 0;
@@ -95,7 +95,7 @@ export class TreeDiff {
       // Amend the state from unchanged to changed if we hae any differences:
       if (state[0] === 'unchanged') {
         if (changed + extra !== 0) {
-          state = ['changed', 'is-warning'];
+          state = 'changed';
           // ALWAYS register the change in state:
           diffs.set(relativePath, state);
         }
@@ -126,7 +126,7 @@ export class TreeDiff {
    */
   getAllDiffs(compareSize: boolean, compareTime: boolean) {
     // A list of difference states for each entry
-    const diffs = new Map<string, [DiffType, string]>();
+    const diffs = new Map<string, DiffType>();
 
     // Process left to right, then right to left:
     this.processDir(diffs, this.leftTree, this.leftTree, this.rightTree, compareSize, compareTime);

@@ -2,7 +2,7 @@ import { ReactElement, useEffect, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import * as Path from './localpath';
 import { TreeDirectory, FileTree, TreeFile } from './FileTree';
-import { TreeDiff } from './TreeDiff';
+import { DiffType, TreeDiff } from './TreeDiff';
 import {
   refreshIcon,
   homeIcon,
@@ -66,6 +66,18 @@ export interface FilterOptions {
   showExtra: boolean;
   compareSize: boolean;
   compareTime: boolean
+}
+
+function diffClass(diffState: DiffType) {
+  return diffState === 'extra'
+    ? 'is-success'
+    : (diffState === 'changed'
+      ? 'is-warning'
+      : (diffState === 'unchanged'
+        ? 'is-white'
+        : 'is-danger'
+      )
+    )
 }
 
 export default function FilePanel(props: {
@@ -242,20 +254,17 @@ function DirectoryItem(props: {
   triggerRefresh: () => void,
 }) {
   const relativePath = props.tree.relativePath(props.directory.fullPath);
-  const diffState = props.diff?.diffMap.get(relativePath);
-  const status = (diffState && <div className={`tag ${diffState[1]}`}>{diffState[0]}</div>) || '-';
-
-  const [text,] = diffState === undefined ? [undefined, undefined] : diffState;
+  const diffType = props.diff?.diffMap.get(relativePath);
 
   const companion = props.diff?.getCompanion(props.tree, relativePath);
   const ignored = props.diff?.isIgnored(relativePath) ?? false;
 
-  if (text !== undefined) {
-    if (text === 'unchanged' && props.options.showUnchanged === false)
+  if (diffType !== undefined) {
+    if (diffType === 'unchanged' && props.options.showUnchanged === false)
       return undefined;
-    if (text === 'changed' && props.options.showChanged == false)
+    if (diffType === 'changed' && props.options.showChanged == false)
       return undefined;
-    if (text === 'extra' && props.options.showExtra == false)
+    if (diffType === 'extra' && props.options.showExtra == false)
       return undefined;
   }
 
@@ -295,7 +304,9 @@ function DirectoryItem(props: {
         )
       }
     </td>
-    <td align="center">{status}</td>
+    <td align="center">
+      {diffType !== undefined ? <div className={`tag ${diffClass(diffType)}`}>{diffType}</div> : '-'}
+    </td>
     <td align="right">{fsize(props.directory.size)}</td>
     {props.options.compareSize &&
       <td align="center">
@@ -371,9 +382,7 @@ function FileItem(props: {
   const [selected, setSelected] = useState(false);
 
   const relativePath = props.tree.relativePath(props.directoryPath + Path.sep + props.file.name);
-  const diffMap = props.diff?.diffMap.get(relativePath);
-  const [text, style] = diffMap === undefined ? [undefined, undefined] : diffMap;
-  const status = (style !== undefined && <div className={`tag ${style}`}>{text}</div>) || '-';
+  const diffType = props.diff?.diffMap.get(relativePath);
 
   const currentFileRef = useRef(null);
 
@@ -419,13 +428,13 @@ function FileItem(props: {
     props.onFileChanged(filename);
   }
 
-  if (text !== undefined) {
+  if (diffType !== undefined) {
     // Suppress showing files that were filtered out
-    if (text === 'unchanged' && props.options.showUnchanged === false)
+    if (diffType === 'unchanged' && props.options.showUnchanged === false)
       return undefined;
-    if (text === 'changed' && props.options.showChanged == false)
+    if (diffType === 'changed' && props.options.showChanged == false)
       return undefined;
-    if (text === 'extra' && props.options.showExtra == false)
+    if (diffType === 'extra' && props.options.showExtra == false)
       return undefined;
   }
 
@@ -440,7 +449,9 @@ function FileItem(props: {
         </span>
       </span>
     </td>
-    <td align="center">{status}</td>
+    <td align="center">
+      {diffType !== undefined ? <div className={`tag ${diffClass(diffType)}`}>{diffType}</div> : '-'}
+    </td>
     <td align="right">{fsize(props.file.size)}</td>
     {props.options.compareSize && <td align="center">{extraSizeStatus !== '' && <DiffSpan text={extraSizeStatus} />}</td>}
     <td>{props.file.modifiedDate().toLocaleString()}</td>
@@ -575,7 +586,7 @@ function StatusBar(props: {
         </div>
       </div>;
     case 'loading':
-      return <OverflowLabel>{(props.loadingPath ?? props.status.requestedPath)}&hellip;</OverflowLabel>
+      return <OverflowLabel><em>{(props.loadingPath ?? props.status.requestedPath)}&hellip;</em></OverflowLabel>
     case 'loaded':
       return <div className="level is-mobile">
         <div className="level-left">

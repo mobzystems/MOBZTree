@@ -35,10 +35,11 @@ export default function App() {
 
   const [leftTree, setLeftTree] = useState<FileTree>();
   const [initialLeftPath, setInitialLeftPath] = useState<string>();
-  const [helpMessage, setHelpMessage] = useState<string>();
 
   const [rightTree, setRightTree] = useState<FileTree>();
   const [initialRightPath, setInitialRightPath] = useState<string>();
+
+  const [helpMessage, setHelpMessage] = useState<string>();
 
   const [isDarkTheme, setIsDarkTheme] = useState(false);
 

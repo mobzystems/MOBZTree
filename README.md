@@ -28,7 +28,7 @@ Change the version number in ```Cargo.toml```. (Turns out that if you leave the 
 
 To quickly open ne or two directories a startup, use:
 
-```npm run tauri dev -- -- -- -- [left-path] [right-path]]```
+```npm run tauri dev -- -- -- -- [left-path [right-path]]```
 
 ## TODO
 
@@ -37,10 +37,12 @@ To quickly open ne or two directories a startup, use:
 - Actually copy files through Rust backend
 - BUG: when changing comparison mode, the ignore list is cleared
 - Bug: the current directory can stick around even when another directory is opened
-- Button to swap left and right tree
+- Button to swap left and right tree (requires tree state to be hoisted up to App)
 - Introduce "merge strategy": copy left to right/right to left, how to deal with extra files
+- Should only be able to compare directories that exist on both sides
 
 ## Nice to have
+
 - Option to always show directories (for inspection and debugging)
 - [WONT'T FIX] Multi-pick two folders?
 - Add command line options?
@@ -48,6 +50,7 @@ To quickly open ne or two directories a startup, use:
 - Fix correct path casing in Windows. Extra call to stat()? Only matters for command line
 - Reveal a directory in Finder/Explorer/whatever
 - Increment Cargo.toml version number automatically?
+- More command line arguments like ```[-time] [-size] [-changed] [-unchanged] [-extra]``` etc.
 
 ## Done
 
@@ -56,7 +59,7 @@ To quickly open ne or two directories a startup, use:
 - Refresh
 - Enable cancel when loading
 - Give files and folders an icon
-- Command line arguments, i.e. mobztree ``[[left-path] [right=path]] [-time] [-size] [-changed] [-unchanged] [-extra]``
+- Command line arguments, i.e. ```mobztree [[left-path] [right=path]]```
 - Normalize paths before loading (from command line, but also from open dialog)
 - Show version number in title bar
 - Add icon
@@ -70,3 +73,4 @@ To quickly open ne or two directories a startup, use:
 
 ## In progress
 
+- Working out the waty to present differences visually
