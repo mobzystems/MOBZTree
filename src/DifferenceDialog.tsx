@@ -8,7 +8,8 @@ import {
   expandedIcon,
   leftToRightIcon,
   rightToLeftIcon,
-  deleteIcon
+  deleteIcon,
+  leaveIcon
 } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { fsize, fsizediff } from './NumberFormat';
@@ -37,12 +38,11 @@ class CopyOperation extends OperationBase {
   public readonly sourcePath: string;
   public readonly destinationPath: string;
 
-  constructor(diff: TreeDiff, path: string, public action: CopyAction, left: TreeFile | undefined, right: TreeFile | undefined)
-  {
+  constructor(diff: TreeDiff, path: string, public action: CopyAction, left: TreeFile | undefined, right: TreeFile | undefined) {
     if (left === undefined && right === undefined) {
       throw `CopyOperation: must provide at least one file to '${path}'`;
-    }  
-    
+    }
+
     super(path, '');
 
     // Find both files in their respective trees
@@ -266,7 +266,7 @@ function CopyActionControl(props: {
 }) {
   return (<div className="buttons are-small has-addons">
     <button
-      className={`button ${props.left !== undefined ? 'is-danger' : 'is-primary'} ${props.copyAction === 'right-to-left' ? '' : 'is-light'}`}
+      className={`button ${props.left !== undefined ? (props.right === undefined ? 'is-danger' : 'is-warning') : 'is-primary'} ${props.copyAction === 'right-to-left' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('right-to-left')}
     >
       <FontAwesomeIcon icon={props.right === undefined ? deleteIcon : rightToLeftIcon} />
@@ -275,12 +275,13 @@ function CopyActionControl(props: {
     <button
       className={`button is-info${props.copyAction === 'leave' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('leave')}
+      title="Leave this file alone"
     >
-      Leave
+      <FontAwesomeIcon icon={leaveIcon} />
     </button>
 
     <button
-      className={`button ${props.right !== undefined ? 'is-danger' : 'is-primary'} ${props.copyAction === 'left-to-right' ? '' : 'is-light'}`}
+      className={`button ${props.right !== undefined ? (props.left === undefined ? 'is-danger' : 'is-warning') : 'is-primary'} ${props.copyAction === 'left-to-right' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('left-to-right')}
     >
       <FontAwesomeIcon icon={props.left === undefined ? deleteIcon : leftToRightIcon} />
@@ -621,29 +622,27 @@ function DifferencePreview(props: {
             .map(operation => <tr key={operation.path}>
               <td>{operation.path}</td>
               <td align="center">
-                {operation.type === 'delete' &&
-                  <span className="icon has-text-danger" title="This operation will delete the extra file">
+                {operation.type === 'delete'
+                  ? <span className="icon has-text-danger" title="This operation will delete the extra file">
                     <FontAwesomeIcon icon={deleteIcon} />
                   </span>
-                }
-                {operation.type === 'add' &&
-                  <span
-                    className="icon has-text-success"
-                    title="This operation will create the extra file"
-                  >
-                    <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
-                  </span>
-                }
-                {operation.type === 'replace' &&
-                  <span
-                    className="icon has-text-warning"
-                    title="This operation will replace the destination file"
-                  >
-                    <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
-                  </span>
-                }
-                {operation.type === 'leave' &&
-                  <span className="has-text-danger">???</span>
+                  : operation.type === 'add'
+                    ? <span
+                      className="icon has-text-success"
+                      title="This operation will create the extra file"
+                    >
+                      <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
+                    </span>
+                    : operation.type === 'replace'
+                      ? <span
+                        className="icon has-text-warning"
+                        title="This operation will replace the destination file"
+                      >
+                        <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
+                      </span>
+                      : operation.type === 'leave'
+                        ? <span className="has-text-danger">levave?</span>
+                        : <span className="has-text-danger">Unknown operation</span>
                 }
               </td>
               <td>

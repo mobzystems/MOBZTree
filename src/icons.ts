@@ -16,7 +16,8 @@ export {
   faChartLine as reportIcon,
   faSquare as falseIcon, 
   faSquareCheck as trueIcon,
-  faTrash as deleteIcon
+  faTrash as deleteIcon,
+  faStop as leaveIcon
 } from '@fortawesome/free-solid-svg-icons';
 
 export { 
