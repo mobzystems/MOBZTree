@@ -224,7 +224,7 @@ export default function DifferenceDialog(props: {
     <div className="box">
       <h2 className="title is-size-4"><em>{Path.join(props.diff.leftDiffName, props.relativeRootPath)}</em> vs. <em>{Path.join(props.diff.rightDiffName, props.relativeRootPath)}</em></h2>
       <div className="content is-fullheight">
-        {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
+        {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} operations={operations} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'list' && <DifferenceList diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'preview' && <DifferencePreview diff={props.diff} operations={operations} relativeRootPath={props.relativeRootPath} />}
       </div>
@@ -233,7 +233,7 @@ export default function DifferenceDialog(props: {
           <div className="level-item">
             <div className="buttons is-right has-addons">
               <button className={`button is-small ${style === 'tree' ? 'is-info' : ''}`} onClick={() => setStyle('tree')}>Tree</button>
-              <button className={`button is-small ${style === 'list' ? 'is-info' : ''}`} onClick={() => setStyle('list')}>List</button>
+              {/* <button className={`button is-small ${style === 'list' ? 'is-info' : ''}`} onClick={() => setStyle('list')}>List</button> */}
               <button className={`button is-small ${style === 'preview' ? 'is-info' : ''}`} disabled={operations.length === 0} onClick={() => setStyle('preview')}>Preview</button>
             </div>
           </div>
@@ -302,6 +302,7 @@ function CopyActionControl(props: {
 function DifferenceTree(props: {
   diff: TreeDiff,
   copyActions: Map<string, CopyAction>,
+  operations: FileOperation[],
   setCopyAction: (path: string, action: CopyAction) => void
   relativeRootPath: string
 }) {
@@ -325,7 +326,7 @@ function DifferenceTree(props: {
         <div className="size"><strong>Time</strong></div>
         <div className="size"><strong>&plusmn; Size</strong></div>
       </li>
-      <TreeDiffDir name={props.relativeRootPath === '' ? Path.sep : `...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
+      <TreeDiffDir name={props.relativeRootPath === '' ? Path.sep : `...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} operations={props.operations} setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
     </ul>
   </>;
 }
@@ -388,7 +389,8 @@ function TreeDiffFile(props: {
 */
 function TreeDiffDir(props: {
   name: string,
-  copyActions: Map<string, CopyAction>
+  copyActions: Map<string, CopyAction>,
+  operations: FileOperation[],
   relativePath: string,
   diff: TreeDiff,
   state: DirUniqueState,
@@ -420,6 +422,30 @@ function TreeDiffDir(props: {
   const subdirectories = mergeDiskItems(props.left?.directories, props.right?.directories);
   const subFiles = mergeDiskItems(props.left?.files, props.right?.files);
 
+  let leaveCount = 0;
+  let leftToRightCount = 0;
+  let rightToLeftCount = 0;
+  let errorCount = 0;
+
+  function assertNever(n: never) {
+    console.error('Unexpected non-never value: ' + n);
+  }
+
+  // Count all actions below our root path
+  props.copyActions.forEach((action, path) => {
+    if (path.startsWith(props.relativePath + Path.sep)) {
+      switch (action) {
+        case 'leave': leaveCount++; break;
+        case 'left-to-right': leftToRightCount++; break;
+        case 'right-to-left': rightToLeftCount++; break;
+        case undefined: errorCount++; break;
+        default:
+          assertNever(action);
+          break;
+      }
+    }
+  });
+
   return (<li className={collapsed ? 'collapsed' : undefined}>
     <>
       <div title={props.relativePath}>
@@ -440,7 +466,22 @@ function TreeDiffDir(props: {
           <div className="time"></div>
         </>
       }
-      <div className="action"><span className="tag is-warning">todo</span></div>
+      <div className="action">
+        <div className="field is-grouped">
+          <div className="control">
+            <CountTag style="success" label="&laquo;" count={rightToLeftCount} />
+          </div>
+          <div className="control">
+            <CountTag style="warning" label="L" count={leaveCount} />
+          </div>
+          <div className="control">
+            <CountTag style="danger" label="&raquo;" count={leftToRightCount} />
+          </div>
+          {errorCount !== 0 && <div className="level-item">
+            <CountTag style="danger" label="Error" count={errorCount} />
+          </div>}
+        </div>
+      </div>
       {props.right === undefined
         ? <div className="tag missing is-danger is-light">Not present</div>
         : <>
@@ -454,10 +495,11 @@ function TreeDiffDir(props: {
       {subdirectories.map(([dirName, state]) =>
         <TreeDiffDir key={dirName}
           copyActions={props.copyActions}
+          operations={props.operations}
           setCopyAction={props.setCopyAction}
           name={dirName}
           diff={props.diff}
-          relativePath={Path.join(props.relativePath, dirName)} /* (props.relativePath === '' ? dirName : props.relativePath + Path.sep() + dirName) */
+          relativePath={Path.join(props.relativePath, dirName)}
           state={state}
           left={props.left?.directories.find(d => d.name === dirName)}
           right={props.right?.directories.find(d => d.name === dirName)}
@@ -486,7 +528,7 @@ function TreeDiffDir(props: {
 
 /*
   The list version of the differences
-
+ 
   Displays a table with a single DiffListRows
 */
 function DifferenceList(props: {
