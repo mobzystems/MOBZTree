@@ -14,6 +14,7 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { fsize, fsizediff } from './NumberFormat';
 import * as Path from './localpath';
+import { CountTag } from './tags';
 
 type ReportType = 'tree' | 'list' | 'preview';
 
@@ -236,11 +237,14 @@ export default function DifferenceDialog(props: {
               <button className={`button is-small ${style === 'preview' ? 'is-info' : ''}`} disabled={operations.length === 0} onClick={() => setStyle('preview')}>Preview</button>
             </div>
           </div>
-          {/* <div className="level-item">
-            <div className="has-text-small">Path: &hellip;{Path.sep}{props.relativeRootPath}</div>
-          </div> */}
           <div className="level-item">
-            <span className="has-text-small">Number of operations: {operations.length} ({operations.filter(o => o.type === 'delete').length} delete, {operations.filter(o => o.type === 'replace').length} replace, {operations.filter(o => o.type === 'add').length} add)</span>
+            <CountTag style="success" label="Add" count={operations.filter(o => o.type === 'add').length} />
+          </div>
+          <div className="level-item">
+            <CountTag style="warning" label="Replace" count={operations.filter(o => o.type === 'replace').length} />
+          </div>
+          <div className="level-item">
+            <CountTag style="danger" label="Delete" count={operations.filter(o => o.type === 'delete').length} />
           </div>
         </div>
         <div className="level-right">

@@ -17,6 +17,7 @@ import { openIcon } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { fsize, fsizediff } from './NumberFormat'
 import { Duration } from './DateTime';
+import { CountTag } from './tags';
 
 // The minimum time between state updates when loading directoy trees
 const MIN_TIME_BETWEEN_UPDATES = 500;
@@ -578,10 +579,10 @@ function StatusBar(props: {
       return <div className="level is-mobile">
         <div className="level-left">
           <div className="level-item">
-            <div className="tags has-addons">
-              <span className="tag is-warning">Dirs: {props.status.currentDirectory.directories.length}</span>
-              <span className="tag is-info">Files: {props.status.currentDirectory.files.length}</span>
-            </div>
+            <CountTag style="warning" label="Directories" count={props.status.currentDirectory.directories.length} />
+          </div>
+          <div className="level-item">
+            <CountTag style="info" label="Files" count={props.status.currentDirectory.files.length} />
           </div>
           <div className="level-item">
             {props.status.message !== undefined

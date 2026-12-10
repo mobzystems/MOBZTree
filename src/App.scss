@@ -71,6 +71,7 @@ html[data-theme=dark] {
     border-top: solid 1px lightgrey;
     padding: 0.5rem 1rem;
     text-align: center;
+    line-height: 1.5rem; // Match Bulma tag height
   }
 
   & .file-panel {
