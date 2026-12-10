@@ -143,7 +143,7 @@ class InvalidOperation extends OperationBase {
   }
 }
 
-type FileOperation = AddOperation | ReplaceOperation | DeleteOperation | InvalidOperation;
+export type FileOperation = AddOperation | ReplaceOperation | DeleteOperation | InvalidOperation;
 
 const defaultCopyAction = (left: DiskItem | undefined, right: DiskItem | undefined) => (left === undefined ? 'right-to-left' : (right === undefined ? 'left-to-right' : 'leave'));
 
@@ -155,7 +155,8 @@ const defaultCopyAction = (left: DiskItem | undefined, right: DiskItem | undefin
 export default function DifferenceDialog(props: {
   diff: TreeDiff,
   relativeRootPath: string,
-  onClose: () => void
+  onClose: () => void,
+  onStartCopy: (operations: FileOperation[]) => void
 }) {
   const [style, setStyle] = useState<ReportType>('tree');
   const [copyActions, setCopyActions] = useState(() => createCopyActions());
@@ -249,6 +250,9 @@ export default function DifferenceDialog(props: {
           </div>
           <div className="level-item">
             <CountTag style="danger" label="Delete" count={operations.filter(o => o.type === 'delete').length} />
+          </div>
+          <div className="level-item">
+            <button className="button is-primary is-small" disabled={operations.length === 0} onClick={() => props.onStartCopy(operations)}>Start copy</button>
           </div>
         </div>
         <div className="level-right">

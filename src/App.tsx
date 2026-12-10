@@ -14,7 +14,7 @@ import { FileTree } from './FileTree';
 import { TreeDiff } from './TreeDiff';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { VisibleIcon } from './CheckBoxIcon';
-import DifferenceDialog from './DifferenceDialog';
+import DifferenceDialog, { FileOperation } from './DifferenceDialog';
 
 import { Version, getUpdateVersion } from './update';
 
@@ -58,6 +58,8 @@ export default function App() {
   // Poor man's synchronization mechanism
   const [leftRefreshCount, setLeftRefreshCount] = useState(0);
   const [rightRefreshCount, setRightRefreshCount] = useState(0);
+
+  const [operationsToPerform, setOperationsToPerform] = useState<FileOperation[]>([]);
 
   const diff = useMemo(() => {
     if (leftTree !== undefined && rightTree !== undefined)
@@ -282,26 +284,26 @@ Do you want to open that web page now?`
       </div>
       <div className="main">
         <FilePanel name="Left"
-          initialPath={initialLeftPath} 
-          onLoaded={setLeftTree} 
-          diff={diff} 
-          options={filterOptions} 
+          initialPath={initialLeftPath}
+          onLoaded={setLeftTree}
+          diff={diff}
+          options={filterOptions}
           requestedCurrentDirectory={currentDirectory}
-          onChangeCurrentDirectory={changeDir} 
-          requestedCurrentFile={currentFile} 
+          onChangeCurrentDirectory={changeDir}
+          requestedCurrentFile={currentFile}
           onChangeCurrentFile={changeFile}
           refreshCount={leftRefreshCount}
           triggerRefresh={() => setRightRefreshCount(n => n + 1)}
         />
-        <FilePanel name="Right" 
-          initialPath={initialRightPath} 
-          onLoaded={setRightTree} 
-          diff={diff} 
-          options={filterOptions} 
-          requestedCurrentDirectory={currentDirectory} 
-          onChangeCurrentDirectory={changeDir} 
-          requestedCurrentFile={currentFile} 
-          onChangeCurrentFile={changeFile} 
+        <FilePanel name="Right"
+          initialPath={initialRightPath}
+          onLoaded={setRightTree}
+          diff={diff}
+          options={filterOptions}
+          requestedCurrentDirectory={currentDirectory}
+          onChangeCurrentDirectory={changeDir}
+          requestedCurrentFile={currentFile}
+          onChangeCurrentFile={changeFile}
           refreshCount={rightRefreshCount}
           triggerRefresh={() => setLeftRefreshCount(n => n + 1)}
         />
@@ -325,12 +327,30 @@ Do you want to open that web page now?`
       </div> */}
     </div>
     {reportDialogVisible && diff &&
-      <div className="modal is-active is-fullheight is-fullwidth">
+      <>
+        <div className="modal is-active is-fullheight is-fullwidth">
+          <div className="modal-background"></div>
+          <div className="modal-content">
+            <DifferenceDialog diff={diff} relativeRootPath={currentDirectory ?? ''} onClose={() => setReportDialogVisible(false)} onStartCopy={(operations) => setOperationsToPerform(operations)} />
+          </div>
+          {/* <button className="modal-close is-large" aria-label="close" onClick={() => setReportDialogVisible(false)}></button> */}
+        </div>
+      </>
+    }
+    {operationsToPerform.length !== 0 &&
+      <div className="modal is-active is-NOT-fullheight is-fullwidth">
         <div className="modal-background"></div>
         <div className="modal-content">
-          <DifferenceDialog diff={diff} relativeRootPath={currentDirectory ?? ''} onClose={() => setReportDialogVisible(false)} />
+          <div className="box">
+            <h2 className="title is-size-4">Perform operations</h2>
+            <p>There are {operationsToPerform.length} operations to perform. TODO!</p>
+            <div className="buttons is-right are-small">
+              <button className="button is-info" onClick={() => setOperationsToPerform([])}>Close</button>
+            </div>
+          </div>
         </div>
-        <button className="modal-close is-large" aria-label="close" onClick={() => setReportDialogVisible(false)}></button>
-      </div>}
+        {/* <button className="modal-close is-large" aria-label="close" onClick={() => setOperationsToPerform([])}></button> */}
+      </div>
+    }
   </>;
 }
