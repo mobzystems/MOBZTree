@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.scss';
 
-import { darkThemeIcon, lightThemeIcon, timeIcon, updateIcon, sizeIcon, reportIcon } from './icons';
+import { darkThemeIcon, lightThemeIcon, timeIcon, updateIcon, sizeIcon, reportIcon, swapIcon } from './icons';
 
 import * as tauriApp from '@tauri-apps/api/app';
 import * as tauriWindow from '@tauri-apps/api/window';
@@ -17,6 +17,7 @@ import { VisibleIcon } from './CheckBoxIcon';
 import DifferenceDialog, { FileOperation } from './DifferenceDialog';
 
 import { Version, getUpdateVersion } from './update';
+import { f } from './NumberFormat';
 
 interface Info {
   arch: string;
@@ -33,7 +34,7 @@ export default function App() {
   const [updateVersion, setUpdateVersion] = useState<Version>();
   const [info, setInfo] = useState<Info>();
 
-  const [leftState, setLeftState] = useState<State>({state: 'clear', lastPath: undefined });
+  const [leftState, setLeftState] = useState<State>({ state: 'clear', lastPath: undefined });
   const [rightState, setRightState] = useState<State>({ state: 'clear', lastPath: undefined });
 
   const [helpMessage, setHelpMessage] = useState<string>();
@@ -62,7 +63,7 @@ export default function App() {
   const MIN_TIME_BETWEEN_UPDATES = 500;
 
   const updateStatus = async (
-    treeState: State, 
+    treeState: State,
     setTreeState: (newState: State) => void
   ) => {
     // console.info(`FilePanel '${props.name}': status changed to '${status.state}'`);
@@ -82,7 +83,7 @@ export default function App() {
           // Only update the loading path every ... ms
           const newTime = new Date().valueOf();
           if (newTime - time > MIN_TIME_BETWEEN_UPDATES) {
-            setTreeState({...currentStatus, loadingPath: path });
+            setTreeState({ ...currentStatus, loadingPath: path });
             time = newTime;
           }
           return currentStatus.cancel;
@@ -96,7 +97,7 @@ export default function App() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       catch (e: any) {
         // Handle error case
-        setTreeState({ state: 'error', errorPath: currentStatus.requestedPath, errorMessage: ('message' in e ? e.message : e.toString())});
+        setTreeState({ state: 'error', errorPath: currentStatus.requestedPath, errorMessage: ('message' in e ? e.message : e.toString()) });
       }
       // } else if (treeState.status.state === "loaded") {
       //   treeState.status.currentDirectory = treeState.status.tree;
@@ -128,17 +129,24 @@ export default function App() {
     compareTime: compareTime
   }
 
-  function changeDir(relativePath: string) {
+  function changeCurrentDir(relativePath: string) {
     // TODO: if syncing, i.e. if both file panels have a tree loaded
     // console.info(`Changing current directory from '${currentDirectory}' to '${relativePath}'`)
     setCurrentDirectory(relativePath);
     setCurrentFile(undefined);
   }
 
-  function changeFile(filename: string) {
+  function changeCurrentFile(filename: string) {
     // TODO: if syncing, i.e. if both file panels have a tree loaded
     // console.info(`Changing current directory from '${currentDirectory}' to '${relativePath}'`)
     setCurrentFile(filename);
+  }
+
+  // Swap left and right trees
+  function swapTrees() {
+    const [left, right] = [leftState, rightState];
+    setLeftState(right);
+    setRightState(left);
   }
 
   async function updateAvailable(version: Version) {
@@ -308,6 +316,19 @@ Do you want to open that web page now?`
           <div className="level-item">
             <div className="buttons are-small">
               <button className="button is-info"
+                title="Swap the directory trees"
+                disabled={leftState.state !== 'loaded' || rightState.state !== 'loaded'} 
+                onClick={swapTrees}
+              >
+                <span className="icon">
+                  <FontAwesomeIcon icon={swapIcon} />
+                </span>
+              </button>
+            </div>
+          </div>
+          <div className="level-item">
+            <div className="buttons are-small">
+              <button className="button is-info"
                 title="Show a report of the differences"
                 disabled={diff === undefined}
                 onClick={() => setReportDialogVisible(true)}
@@ -341,9 +362,9 @@ Do you want to open that web page now?`
           diff={diff}
           options={filterOptions}
           requestedCurrentDirectory={currentDirectory}
-          onChangeCurrentDirectory={changeDir}
+          onChangeCurrentDirectory={changeCurrentDir}
           requestedCurrentFile={currentFile}
-          onChangeCurrentFile={changeFile}
+          onChangeCurrentFile={changeCurrentFile}
           refreshCount={leftRefreshCount}
           triggerRefresh={() => setRightRefreshCount(n => n + 1)}
         />
@@ -353,9 +374,9 @@ Do you want to open that web page now?`
           diff={diff}
           options={filterOptions}
           requestedCurrentDirectory={currentDirectory}
-          onChangeCurrentDirectory={changeDir}
+          onChangeCurrentDirectory={changeCurrentDir}
           requestedCurrentFile={currentFile}
-          onChangeCurrentFile={changeFile}
+          onChangeCurrentFile={changeCurrentFile}
           refreshCount={rightRefreshCount}
           triggerRefresh={() => setLeftRefreshCount(n => n + 1)}
         />
@@ -395,7 +416,7 @@ Do you want to open that web page now?`
         <div className="modal-content">
           <div className="box">
             <h2 className="title is-size-4">Perform operations</h2>
-            <p>There are {operationsToPerform.length} operations to perform. TODO!</p>
+            <p>There are {f(operationsToPerform.length)} operations to perform. TODO!</p>
             <div className="buttons is-right are-small">
               <button className="button is-info" onClick={() => setOperationsToPerform([])}>Close</button>
             </div>
