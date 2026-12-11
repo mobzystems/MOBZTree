@@ -59,6 +59,8 @@ export default function App() {
 
   const [operationsToPerform, setOperationsToPerform] = useState<FileOperation[]>([]);
 
+  const [lastDiff, setLastDiff] = useState<TreeDiff>();
+
   // The minimum time between state updates when loading directory trees
   const MIN_TIME_BETWEEN_UPDATES = 500;
 
@@ -115,11 +117,18 @@ export default function App() {
   }, [rightState]);
 
   const diff = useMemo(() => {
-    if (leftState.state === 'loaded' && rightState.state == 'loaded')
-      return new TreeDiff(leftState.tree, rightState.tree, compareSize, compareTime);
+    if (leftState.state === 'loaded' && rightState.state == 'loaded') {
+      if (lastDiff === undefined || lastDiff.leftTree !== leftState.tree || lastDiff.rightTree !== rightState.tree || lastDiff.compareSize !== compareSize || lastDiff.compareTime !== compareTime) {
+        const newDiff = new TreeDiff(leftState.tree, rightState.tree, compareSize, compareTime);
+        setLastDiff(newDiff);
+        return newDiff;
+      } else {
+        return lastDiff;
+      }
+    }
     else
       return undefined;
-  }, [leftState, rightState, compareSize, compareTime]);
+  }, [lastDiff, leftState, rightState, compareSize, compareTime]);
 
   const filterOptions: FilterOptions = {
     showUnchanged: showUnchanged,

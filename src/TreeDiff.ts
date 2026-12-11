@@ -5,11 +5,11 @@ import * as Path from './localpath';
 export type DiffType = 'unchanged' | 'changed' | 'extra' | '???';
 
 export class TreeDiff {
-  public diffMap = new Map<string, DiffType>();
-  public leftDiffName: string;
-  public rightDiffName: string;
+  public readonly diffMap = new Map<string, DiffType>();
+  public readonly leftDiffName: string;
+  public readonly rightDiffName: string;
 
-  constructor(public leftTree: FileTree, public rightTree: FileTree, compareSize: boolean, compareTime: boolean) {
+  constructor(public readonly leftTree: FileTree, public readonly rightTree: FileTree, public readonly compareSize: boolean, public readonly compareTime: boolean) {
     this.diffMap = this.getAllDiffs(compareSize, compareTime);
     [this.leftDiffName, this.rightDiffName] =  Path.diffPath(leftTree.fullPath, rightTree.fullPath);
   }

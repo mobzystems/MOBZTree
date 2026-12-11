@@ -434,6 +434,7 @@ function TreeDiffDir(props: {
   let leftToRightCount = 0;
   let rightToLeftCount = 0;
   let errorCount = 0;
+  let totalCount = 0;
 
   function assertNever(n: never) {
     console.error('Unexpected non-never value: ' + n);
@@ -441,7 +442,8 @@ function TreeDiffDir(props: {
 
   // Count all actions below our root path
   props.copyActions.forEach((action, path) => {
-    if (path.startsWith(props.relativePath + Path.sep) && props.diff.diffMap.get(path)! !== 'unchanged') {
+    if ((props.relativePath === '' || (path.startsWith(props.relativePath + Path.sep))) && props.diff.diffMap.get(path)! !== 'unchanged') {
+      totalCount++;
       switch (action) {
         case 'leave': leaveCount++; break;
         case 'left-to-right': leftToRightCount++; break;
@@ -454,12 +456,15 @@ function TreeDiffDir(props: {
     }
   });
 
+  if (totalCount === 0)
+    return undefined;
+  
   return (<li className={collapsed ? 'collapsed' : undefined}>
     <>
       <div title={props.relativePath}>
         <span className="icon-text">
           <span className="icon" onClick={() => setCollapsed(!collapsed)}>
-            {!ignored && (subdirectories.length !== 0 || subFiles.length !== 0) && <FontAwesomeIcon icon={collapsed ? collapsedIcon : expandedIcon} />}
+            {!ignored && (subdirectories.length !== 0 || subFiles.length !== 0) && totalCount !== 0 && <FontAwesomeIcon icon={collapsed ? collapsedIcon : expandedIcon} />}
           </span>
           <span className="icon">
             <FontAwesomeIcon icon={directoryIcon} className={ignored ? 'has-text-warning-light' : 'has-text-warning'} />
@@ -491,7 +496,7 @@ function TreeDiffDir(props: {
       }
       <div className="size">{props.left && props.right && props.right.size !== props.left.size ? fsizediff(props.right.size, props.left.size) : '-'}</div>
     </>
-    {!ignored && !collapsed && <ul>
+    {!ignored && !collapsed && totalCount !== 0 && <ul>
       {subdirectories.map(([dirName, state]) =>
         <TreeDiffDir key={dirName}
           copyActions={props.copyActions}
