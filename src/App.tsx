@@ -9,7 +9,7 @@ import * as tauriCli from '@tauri-apps/plugin-cli';
 import * as tauriOs from '@tauri-apps/plugin-os';
 import * as tauriOpen from '@tauri-apps/plugin-opener';
 
-import FilePanel, { FilterOptions } from './FilePanel';
+import FilePanel, { FilterOptions, requestedPathState, State } from './FilePanel';
 import { FileTree } from './FileTree';
 import { TreeDiff } from './TreeDiff';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -33,11 +33,8 @@ export default function App() {
   const [updateVersion, setUpdateVersion] = useState<Version>();
   const [info, setInfo] = useState<Info>();
 
-  const [leftTree, setLeftTree] = useState<FileTree>();
-  const [initialLeftPath, setInitialLeftPath] = useState<string>();
-
-  const [rightTree, setRightTree] = useState<FileTree>();
-  const [initialRightPath, setInitialRightPath] = useState<string>();
+  const [leftState, setLeftState] = useState<State>({state: 'clear', lastPath: undefined });
+  const [rightState, setRightState] = useState<State>({ state: 'clear', lastPath: undefined });
 
   const [helpMessage, setHelpMessage] = useState<string>();
 
@@ -61,12 +58,67 @@ export default function App() {
 
   const [operationsToPerform, setOperationsToPerform] = useState<FileOperation[]>([]);
 
+  // The minimum time between state updates when loading directory trees
+  const MIN_TIME_BETWEEN_UPDATES = 500;
+
+  const updateStatus = async (
+    treeState: State, 
+    setTreeState: (newState: State) => void
+  ) => {
+    // console.info(`FilePanel '${props.name}': status changed to '${status.state}'`);
+
+    const currentStatus = treeState;
+
+    if (currentStatus.state === 'clear') {
+      // Nothing to do
+    } else if (currentStatus.state === 'loading' && currentStatus.loadingPath === undefined) {
+      // await sleep(1000); // Simulate a delay for testing
+
+      let time = new Date().valueOf();
+
+      try {
+        const tree = await FileTree.load(currentStatus.requestedPath, (path: string) => {
+          // console.info(`Loading '${path}'`);
+          // Only update the loading path every ... ms
+          const newTime = new Date().valueOf();
+          if (newTime - time > MIN_TIME_BETWEEN_UPDATES) {
+            setTreeState({...currentStatus, loadingPath: path });
+            time = newTime;
+          }
+          return currentStatus.cancel;
+        });
+
+        if (currentStatus.cancel)
+          throw new Error('Loading was cancelled');
+
+        setTreeState({ state: 'loaded', path: currentStatus.requestedPath, tree: tree, currentDirectory: tree, message: undefined });
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      catch (e: any) {
+        // Handle error case
+        setTreeState({ state: 'error', errorPath: currentStatus.requestedPath, errorMessage: ('message' in e ? e.message : e.toString())});
+      }
+      // } else if (treeState.status.state === "loaded") {
+      //   treeState.status.currentDirectory = treeState.status.tree;
+    }
+
+  }
+
+  // React to a change in status
+  useEffect(() => {
+    updateStatus(leftState, setLeftState);
+  }, [leftState]);
+
+  useEffect(() => {
+    updateStatus(rightState, setRightState);
+  }, [rightState]);
+
   const diff = useMemo(() => {
-    if (leftTree !== undefined && rightTree !== undefined)
-      return new TreeDiff(leftTree, rightTree, compareSize, compareTime);
+    if (leftState.state === 'loaded' && rightState.state == 'loaded')
+      return new TreeDiff(leftState.tree, rightState.tree, compareSize, compareTime);
     else
       return undefined;
-  }, [leftTree, rightTree, compareSize, compareTime]);
+  }, [leftState, rightState, compareSize, compareTime]);
 
   const filterOptions: FilterOptions = {
     showUnchanged: showUnchanged,
@@ -146,11 +198,11 @@ Do you want to open that web page now?`
         const matches = await tauriCli.getMatches();
         if (matches.args.left?.value) {
           console.info(`Left path: ${matches.args.left.value}`);
-          setInitialLeftPath(matches.args.left.value as string);
+          setLeftState(requestedPathState(matches.args.left.value as string))
         }
         if (matches.args.right?.value) {
           console.info(`Right path: ${matches.args.right.value}`);
-          setInitialRightPath(matches.args.right.value as string);
+          setRightState(requestedPathState(matches.args.right.value as string))
         }
         if (matches.args.help) {
           setHelpMessage(matches.args.help.value as string);
@@ -284,8 +336,8 @@ Do you want to open that web page now?`
       </div>
       <div className="main">
         <FilePanel name="Left"
-          initialPath={initialLeftPath}
-          onLoaded={setLeftTree}
+          status={leftState}
+          setStatus={setLeftState}
           diff={diff}
           options={filterOptions}
           requestedCurrentDirectory={currentDirectory}
@@ -296,8 +348,8 @@ Do you want to open that web page now?`
           triggerRefresh={() => setRightRefreshCount(n => n + 1)}
         />
         <FilePanel name="Right"
-          initialPath={initialRightPath}
-          onLoaded={setRightTree}
+          status={rightState}
+          setStatus={setRightState}
           diff={diff}
           options={filterOptions}
           requestedCurrentDirectory={currentDirectory}

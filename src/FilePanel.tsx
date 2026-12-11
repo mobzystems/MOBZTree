@@ -20,9 +20,6 @@ import { Duration } from './DateTime';
 import { CountTag } from './tags';
 import { OverflowLabel } from './OverflowLabel';
 
-// The minimum time between state updates when loading directoy trees
-const MIN_TIME_BETWEEN_UPDATES = 500;
-
 // function sleep(ms: number) {
 //   return new Promise(resolve => setTimeout(resolve, ms));
 // }
@@ -32,18 +29,20 @@ const MIN_TIME_BETWEEN_UPDATES = 500;
 // variables for that state.
 
 type ClearState = {
-  state: 'clear';
+  state: 'clear',
+  lastPath: string | undefined
 };
 
 type LoadingState = {
-  state: 'loading';
-  requestedPath: string;
-  cancel: boolean;
+  state: 'loading',
+  requestedPath: string,
+  loadingPath: string | undefined, // Undefined when loading state created, triggers directory load
+  cancel: boolean
 };
 
 type LoadedState = {
-  state: 'loaded';
-  path: string;
+  state: 'loaded',
+  path: string,
   tree: FileTree,
   currentDirectory: TreeDirectory,
   message: string | undefined
@@ -55,10 +54,10 @@ type ErrorState = {
   errorMessage: string;
 };
 
-type State = ClearState | LoadingState | LoadedState | ErrorState;
+export type State = ClearState | LoadingState | LoadedState | ErrorState;
 
-const Clear: ClearState = { state: 'clear' };
-const requestedPathState = (path: string): LoadingState => ({ state: 'loading', requestedPath: path, cancel: false });
+// export const Clear: ClearState = { state: 'clear' };
+export const requestedPathState = (path: string): LoadingState => ({ state: 'loading', requestedPath: path, loadingPath: undefined, cancel: false });
 
 export interface FilterOptions {
   showUnchanged: boolean;
@@ -82,8 +81,8 @@ function diffClass(diffState: DiffType) {
 
 export default function FilePanel(props: {
   name: string,
-  initialPath: string | undefined,
-  onLoaded: (tree: FileTree | undefined) => void,
+  status: State,
+  setStatus: (state: State) => void,
   diff: TreeDiff | undefined,
   options: FilterOptions,
   requestedCurrentDirectory: string | undefined,
@@ -93,94 +92,42 @@ export default function FilePanel(props: {
   refreshCount: number,
   triggerRefresh: () => void
 }) {
-  const [status, setStatus] = useState<State>(Clear);
-  const [lastLoadedPath, setLastLoadedPath] = useState<string>();
   const [lastRequestedCurrentDirectory, setLastRequestedCurrentDirectory] = useState(props.requestedCurrentDirectory);
-  const [loadingPath, setLoadingPath] = useState<string>();
 
-  // React to a change in status
-  useEffect(() => {
-    console.info(`FilePanel '${props.name}': status changed to '${status.state}'`);
-
-    (async function () {
-      if (status.state === 'clear') {
-        props.onLoaded(undefined);
-      } else if (status.state === 'loading') {
-        // await sleep(1000); // Simulate a delay for testing
-
-        setLastLoadedPath(status.requestedPath);
-
-        let time = new Date().valueOf();
-
-        try {
-          const tree = await FileTree.load(status.requestedPath, (path: string) => {
-            // console.info(`Loading '${path}'`);
-            // Only update the loading path every ... ms
-            const newTime = new Date().valueOf();
-            if (newTime - time > MIN_TIME_BETWEEN_UPDATES) {
-              setLoadingPath(() => path);
-              time = newTime;
-            }
-            return status.cancel;
-          });
-          if (status.cancel)
-            throw new Error('Loading was cancelled');
-
-          setStatus({ state: 'loaded', path: status.requestedPath, tree: tree, currentDirectory: tree, message: undefined })
-          props.onLoaded(tree);
-        }
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        catch (e: any) {
-          // Handle error case
-          setStatus({ state: 'error', errorPath: status.requestedPath, errorMessage: ('message' in e ? e.message : e.toString()) })
-        }
-        // } else if (status.state === "loaded") {
-        //   status.currentDirectory = status.tree;
-      }
-    })();
-  }, [status, props]);
-
-  // Process the initial path, i.e. the path from the command line
-  // Do this ONLY ONCE (i.e. when lastLoadedPath === undefined)
-  if (props.initialPath !== lastLoadedPath) {
-    if (props.initialPath !== undefined && lastLoadedPath === undefined) {
-      // Make sure we never do this again
-      setLastLoadedPath(props.initialPath);
-      setStatus(requestedPathState(props.initialPath));
-    }
-  }
+  console.info(`Rendering FilePanel '${props.name}' with state '${props.status.state}'`);
 
   // React to a change in the REQUESTED current directory, which is triggered by the other FilePanel (or the app)
   if (props.requestedCurrentDirectory !== lastRequestedCurrentDirectory) {
     setLastRequestedCurrentDirectory(props.requestedCurrentDirectory);
 
     // Try to match our own current directory to the requested one
-    if (props.requestedCurrentDirectory !== undefined && status.state === 'loaded') {
-      const entry = status.tree.getEntry(props.requestedCurrentDirectory);
+    if (props.requestedCurrentDirectory !== undefined && props.status.state === 'loaded') {
+      const entry = props.status.tree.getEntry(props.requestedCurrentDirectory);
       if (entry !== undefined) {
         if (entry.isDirectory) {
-          setStatus((s) => ({ ...s, currentDirectory: entry as TreeDirectory, message: undefined }));
+          props.setStatus({ ...props.status, currentDirectory: entry as TreeDirectory, message: undefined });
         } else {
-          setStatus({ ...status, message: `'${props.requestedCurrentDirectory}' is a file in this tree` });
+          props.setStatus({ ...props.status, message: `'${props.requestedCurrentDirectory}' is a file in this tree` });
         }
       } else {
-        setStatus({ ...status, message: `'${props.requestedCurrentDirectory}' is not part of this tree` });
+        props.setStatus({ ...props.status, message: `'${props.requestedCurrentDirectory}' is not part of this tree` });
       }
     }
   }
 
+  // Notify the parent that we have changed the current directory
   function changeDir(newDirectory: TreeDirectory) {
-    if (status.state === 'loaded') {
-      setStatus({ ...status, currentDirectory: newDirectory });
-      props.onChangeCurrentDirectory(status.tree.relativePath(newDirectory.fullPath));
+    if (props.status.state === 'loaded') {
+      props.setStatus({ ...props.status, currentDirectory: newDirectory });
+      props.onChangeCurrentDirectory(props.status.tree.relativePath(newDirectory.fullPath));
     }
   }
 
   return <div className="file-panel">
-    <Heading status={status} setStatus={setStatus} onDirectoryChanged={changeDir} lastPath={lastLoadedPath} />
+    <Heading status={props.status} setStatus={props.setStatus} onDirectoryChanged={changeDir} />
     <div className="main">
-      {status.state === 'error' && <div className="notification is-danger">{status.errorMessage}</div>}
-      {status.state === 'loaded' &&
+      {props.status.state === 'error' && <div className="notification is-danger">{props.status.errorMessage}</div>}
+      {props.status.state === 'loaded' &&
         <table className="table is-striped is-narrow is-fullwidth nowrap">
           <thead>
             <tr>
@@ -193,22 +140,22 @@ export default function FilePanel(props: {
             </tr>
           </thead>
           <tbody>
-            {status.currentDirectory.directories.length !== 0 &&
+            {props.status.currentDirectory.directories.length !== 0 &&
               <DirectoryList
-                tree={status.tree}
+                tree={props.status.tree}
                 diff={props.diff}
-                directories={status.currentDirectory.directories}
+                directories={props.status.currentDirectory.directories}
                 options={props.options}
                 onDirectoryClick={newDirectory => changeDir(newDirectory)}
                 triggerRefresh={props.triggerRefresh}
               />
             }
-            {status.currentDirectory.files.length !== 0 &&
+            {props.status.currentDirectory.files.length !== 0 &&
               <FileList
-                tree={status.tree}
+                tree={props.status.tree}
                 diff={props.diff}
-                directoryPath={status.currentDirectory.fullPath}
-                files={status.currentDirectory.files}
+                directoryPath={props.status.currentDirectory.fullPath}
+                files={props.status.currentDirectory.files}
                 options={props.options}
                 selectedFileName={props.requestedCurrentFile}
                 onFileChanged={props.onChangeCurrentFile}
@@ -218,7 +165,7 @@ export default function FilePanel(props: {
       }
     </div>
     <div className="status">
-      <StatusBar status={status} loadingPath={loadingPath} refreshCount={props.refreshCount} />
+      <StatusBar status={props.status} refreshCount={props.refreshCount} />
     </div>
   </div>
 }
@@ -466,14 +413,13 @@ function DiffSpan(props: { text: string }) {
 function Heading(props: {
   status: State,
   setStatus: (newStatus: State) => void,
-  onDirectoryChanged: (newDirectory: TreeDirectory) => void,
-  lastPath: string | undefined
+  onDirectoryChanged: (newDirectory: TreeDirectory) => void
 }) {
   let heading: ReactElement;
   let buttons: ReactElement;
 
   function openPath() {
-    open({ title: 'Open directory', directory: true, defaultPath: props.lastPath })
+    open({ title: 'Open directory', directory: true, defaultPath: props.status.state === 'clear' ? props.status.lastPath : undefined })
       .then((selectedPath) => {
         if (selectedPath) {
           props.setStatus(requestedPathState(selectedPath))
@@ -481,14 +427,10 @@ function Heading(props: {
       });
   }
 
-  function setPath(newDirectory?: TreeDirectory) {
-    if (newDirectory === undefined) {
-      props.setStatus(Clear);
-    } else {
-      props.setStatus({ ...(props.status as LoadedState), currentDirectory: newDirectory });
-      if (props.status.state === 'loaded') {
-        props.onDirectoryChanged(newDirectory);
-      }
+  function setPath(newDirectory: TreeDirectory) {
+    props.setStatus({ ...(props.status as LoadedState), currentDirectory: newDirectory });
+    if (props.status.state === 'loaded') {
+      props.onDirectoryChanged(newDirectory);
     }
   }
 
@@ -544,7 +486,7 @@ function Heading(props: {
         </button>
         <button className="button is-danger"
           title="Close the current directory tree"
-          onClick={() => setPath(undefined)}
+          onClick={() => props.setStatus({ state: 'clear', lastPath: (props.status as LoadedState).path })}
         >
           <span className="icon is-small"><FontAwesomeIcon icon={closeIcon} /></span>
         </button>
@@ -573,7 +515,6 @@ function Heading(props: {
 
 function StatusBar(props: {
   status: State,
-  loadingPath: string | undefined,
   refreshCount: number
 }) {
   switch (props.status.state) {
@@ -586,7 +527,7 @@ function StatusBar(props: {
         </div>
       </div>;
     case 'loading':
-      return <OverflowLabel><em>{(props.loadingPath ?? props.status.requestedPath)}&hellip;</em></OverflowLabel>
+      return <OverflowLabel><em>{(props.status.loadingPath ?? props.status.requestedPath)}&hellip;</em></OverflowLabel>
     case 'loaded':
       return <div className="level is-mobile">
         <div className="level-left">
