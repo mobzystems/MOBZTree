@@ -20,10 +20,6 @@ import { Duration } from './DateTime';
 import { CountTag } from './tags';
 import { OverflowLabel } from './OverflowLabel';
 
-// function sleep(ms: number) {
-//   return new Promise(resolve => setTimeout(resolve, ms));
-// }
-
 // These types define the various states of this component. It starts off Clear,
 // then switches to Loading and then to Loaded or Error. Each state contains all
 // variables for that state.

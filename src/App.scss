@@ -298,3 +298,15 @@ td .tag.missing {
 //     background-color: var(--bulma-table-row-active-background-color);
 //     color: var(--bulma-table-row-active-color);
 // }
+
+// Grid tricks:
+
+.grid-header-content {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  & > :nth-child(2) {
+    overflow: auto;
+    height: 100%;
+  }
+}

@@ -14,7 +14,8 @@ import { FileTree } from './FileTree';
 import { TreeDiff } from './TreeDiff';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { VisibleIcon } from './CheckBoxIcon';
-import DifferenceDialog, { FileOperation } from './DifferenceDialog';
+import DifferenceDialog from './DifferenceDialog';
+import { FileOperation } from './FileOperations';
 
 import { Version, getUpdateVersion } from './update';
 

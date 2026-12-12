@@ -3,7 +3,7 @@ import { f } from './NumberFormat';
 export function CountTag(props: {
   label: string,
   count: number,
-  style: string
+  style: 'info' | 'success' | 'warning' | 'danger'
 }) {
   return (
     <span className="tags are-small has-addons">
