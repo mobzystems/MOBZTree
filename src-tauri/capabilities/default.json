@@ -12,14 +12,6 @@
     "core:window:allow-set-icon",
     "opener:default",
     {
-      "identifier": "fs:allow-read-dir",
-      "allow": [
-        {
-          "path": "**/*"
-        }
-      ]
-    },
-    {
       "identifier": "http:default",
       "allow": [{ "url": "https://www.mobzystems.com/*" }]
     },

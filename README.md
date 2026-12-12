@@ -34,7 +34,6 @@ To quickly open ne or two directories a startup, use:
 
 - Prevent loading loops through circular directory links (build entrymap while loading, skip already loaded directories)
 - Partial refresh (i.e. reload the current directory, not the entire tree)
-- Actually copy files through Rust backend
 - BUG: when changing comparison mode, the ignore list is cleared
 - Bug: the current directory can stick around even when another directory is opened
 - Introduce "merge strategy": copy left to right/right to left, how to deal with extra files
@@ -74,3 +73,4 @@ To quickly open ne or two directories a startup, use:
 ## In progress
 
 - Working out the waty to present differences visually
+- Actually copy files through Rust backend
