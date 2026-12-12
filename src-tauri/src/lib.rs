@@ -1,10 +1,10 @@
+use std::fs;
+
 // // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 // #[tauri::command]
 // fn greet(name: &str) -> String {
 //     format!("Hello, {}! You've been greeted from Rust!", name)
 // }
-
-use std::fs;
 
 #[derive(Debug, serde::Serialize)]
 struct FileSystemEntry {
@@ -18,8 +18,7 @@ struct FileSystemEntry {
 fn read_directory(path: &str) -> Result<Vec<FileSystemEntry>, String> {
     let result = std::fs::read_dir(path);
     if result.is_err() {
-        let error_message = format!("Failed to read directory: {}", result.err().unwrap());
-        return Err(error_message);
+        return Err(format!("Failed to read directory: {}", result.err().unwrap()));
     }
     let mut entries = Vec::new();
     for entry in result.unwrap() {
@@ -51,8 +50,7 @@ fn copy_file(from: &str, to: &str, clobber: bool) -> Result<u64, String> {
     // Determine if the destination file exists to do an overwrite check
     let exists = fs::exists(to);
     if exists.is_err() {
-        let error_message = format!("Cannot determine if file '{}' exists: {}", to, exists.err().unwrap());
-        return Err(error_message);
+        return Err(format!("Cannot determine if file '{}' exists: {}", to, exists.err().unwrap()));
     }
     // TOOO: make sure the destination is not a directory. If so, Access denied (os error 5) will occur
 
@@ -60,33 +58,28 @@ fn copy_file(from: &str, to: &str, clobber: bool) -> Result<u64, String> {
 
     // If we expect to overwrite and the file is missing: error
     if clobber && !exists {
-        let error_message = format!("Failed to copy file '{}' over '{}': destination file does not exist", from, to);
-        return Err(error_message);
+        return Err(format!("Failed to copy file '{}' over '{}': destination file does not exist", from, to));
     }
     // If we expected to create but the file is there: error
     if !clobber && exists {
-        let error_message = format!("Failed to copy file '{}' to '{}': will not overwrite destination", from, to);
-        return Err(error_message);
+        return Err(format!("Failed to copy file '{}' to '{}': will not overwrite destination", from, to));
     }
 
-    let result = fs::copy(from, to);
-    if result.is_err() {
-        let error_message = format!("Failed to copy file '{}' to '{}': {}", from, to, result.err().unwrap());
-        return Err(error_message);
+    // Do the copy
+    match fs::copy(from, to) {
+        Ok(bytes) => Ok(bytes),
+        Err(e) => Err(format!("Failed to copy file '{}' to '{}': {}", from, to, e))
     }
-    Ok(result.unwrap())
 }
 
 #[tauri::command]
 fn delete_file(path: &str) -> Result<(), String> {
     // This will also return os error 5 if the path is a directory
     // TODO: check this and report better error 
-    let result = fs::remove_file(path);
-    if result.is_err() {
-        let error_message = format!("Failed to delete file '{}': {}", path, result.err().unwrap());
-        return Err(error_message);
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) => Err(format!("Failed to delete file '{}': {}", path, e)),
     }
-    Ok(())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

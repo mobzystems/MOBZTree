@@ -17,8 +17,8 @@ import { VisibleIcon } from './CheckBoxIcon';
 import DifferenceDialog, { FileOperation } from './DifferenceDialog';
 
 import { Version, getUpdateVersion } from './update';
-import { f } from './NumberFormat';
-import { invoke } from '@tauri-apps/api/core';
+
+import PerformSyncDialog from './PerformSyncDialog';
 
 interface Info {
   arch: string;
@@ -421,48 +421,7 @@ Do you want to open that web page now?`
       </>
     }
     {operationsToPerform.length !== 0 &&
-      <div className="modal is-active is-NOT-fullheight is-fullwidth">
-        <div className="modal-background"></div>
-        <div className="modal-content">
-          <div className="box">
-            <h2 className="title is-size-4">Perform operations</h2>
-            <p>There are {f(operationsToPerform.length)} operations to perform. TODO!</p>
-            <p>
-              <button className="button is-primary"
-                onClick={() => {
-                  invoke<number>('copy_file', { from: 'd:/from', to: 'd:/to', clobber: false })
-                    .then(bytes => console.info(bytes))
-                    .catch(e => console.error(e));
-                }}
-              >
-                Test
-              </button>
-              <button className="button is-warning"
-                onClick={() => {
-                  invoke<number>('copy_file', { from: 'd:/from', to: 'd:/to', clobber: true })
-                    .then(bytes => console.info(bytes))
-                    .catch(e => console.error(e));
-                }}
-              >
-                Test
-              </button>
-              <button className="button is-danger"
-                onClick={() => {
-                  invoke<number>('delete_file', { path: 'd:/to' })
-                    .then(() => console.info('File deleted OK'))
-                    .catch(e => console.error(e));
-                }}
-              >
-                Test
-              </button>
-            </p>
-            <div className="buttons is-right are-small">
-              <button className="button is-info" onClick={() => setOperationsToPerform([])}>Close</button>
-            </div>
-          </div>
-        </div>
-        {/* <button className="modal-close is-large" aria-label="close" onClick={() => setOperationsToPerform([])}></button> */}
-      </div>
+      <PerformSyncDialog operations={operationsToPerform} onClose={() => setOperationsToPerform([])} />
     }
   </>;
 }
