@@ -119,7 +119,7 @@ html[data-theme=dark] {
     display: grid;
     grid-template-rows: auto 1fr auto;
     grid-gap: 1rem 0;
-    
+
     // Do not limit dialog width
     width: auto;
 
@@ -348,6 +348,6 @@ td .tag.missing {
   overflow: auto;
 
   &>* {
-    overflow: visible !important;
+    height: 100%;
   }
 }

@@ -28,8 +28,8 @@ export default function PerformSyncDialog(props: {
 
   useEffect(() => {
     if (currentOperationIndex !== undefined) {
-      const l = logRef.current!.push(`[${currentOperationIndex + 1}] ${props.operations[currentOperationIndex].description}... `);
-      sleep(50).then(t => {
+      const l = logRef.current!.push(`[${f(currentOperationIndex + 1)}] ${props.operations[currentOperationIndex].description}... `);
+      sleep(10).then(t => {
         clearTimeout(t);
         logRef.current![l - 1] += 'OK';
         if (cancelRequestedRef.current) {
@@ -62,7 +62,7 @@ export default function PerformSyncDialog(props: {
           <div className="buttons is-left are-small">
             {currentOperationIndex === undefined
               ? <>{/* Not started */}
-                <button className="button is-info" disabled={currentOperationIndex !== undefined} onClick={() => {
+                <button className="button is-primary" disabled={currentOperationIndex !== undefined} onClick={() => {
                   setCanceled(false);
                   cancelRequestedRef.current = false;
                   logRef.current = [];
@@ -76,8 +76,9 @@ export default function PerformSyncDialog(props: {
                     cancelRequestedRef.current = true;
                     (e.target as HTMLButtonElement).disabled = true;
                   }}>Cancel</button>
+                  &nbsp;
                   <span>
-                    [{currentOperationIndex + 1} / {props.operations.length}]
+                    [{f(currentOperationIndex + 1)} / {f(props.operations.length)}]
                     {/* <OverflowLabel>
                       {props.operations[currentOperationIndex].description}
                     </OverflowLabel> */}
