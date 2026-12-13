@@ -411,15 +411,7 @@ Do you want to open that web page now?`
       </div> */}
     </div>
     {reportDialogVisible && diff &&
-      <>
-        <div className="modal is-active is-fullheight is-fullwidth">
-          <div className="modal-background"></div>
-          <div className="modal-content">
-            <DifferenceDialog diff={diff} relativeRootPath={currentDirectory ?? ''} onClose={() => setReportDialogVisible(false)} onStartCopy={(operations) => setOperationsToPerform(operations)} />
-          </div>
-          {/* <button className="modal-close is-large" aria-label="close" onClick={() => setReportDialogVisible(false)}></button> */}
-        </div>
-      </>
+      <DifferenceDialog diff={diff} relativeRootPath={currentDirectory ?? ''} onClose={() => setReportDialogVisible(false)} onStartCopy={(operations) => setOperationsToPerform(operations)} />
     }
     {operationsToPerform.length !== 0 &&
       <PerformSyncDialog operations={operationsToPerform} onClose={() => setOperationsToPerform([])} />

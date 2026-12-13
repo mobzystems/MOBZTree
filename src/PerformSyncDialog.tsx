@@ -3,6 +3,7 @@ import { FileOperation } from './FileOperations';
 import { f } from './NumberFormat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CountTag } from './tags';
+import { ModalDialog } from './ModalDialog';
 
 export default function PerformSyncDialog(props: {
   operations: FileOperation[],
@@ -51,75 +52,75 @@ export default function PerformSyncDialog(props: {
       logPreRef.current!.scrollTop = logPreRef.current!.scrollHeight;
   }, [currentOperationIndex]);
 
-  return <>
-    <div className="modal is-active is-fullheight is-fullwidth">
-      <div className="modal-background"></div>
-      <div className="modal-content">
-        <div className="box">
-          <h2 className="title is-size-4">Perform operations</h2>
+  return <ModalDialog isFullWidth={true} isFullHeight={true}
+    header={<h2 className="title is-size-4">Perform operations</h2>}
+    content={
+      <div className="content grid-header-content has-gap">
+        <div>
+          <p>There are {f(props.operations.length)} operations to perform.</p>
 
-          <div className="content grid-header-content">
-            <div>
-              <p>There are {f(props.operations.length)} operations to perform.</p>
-
-              <div className="buttons is-left are-small">
-                {currentOperationIndex === undefined
-                  ? <>{/* Not started */}
-                    <button className="button is-info" disabled={currentOperationIndex !== undefined} onClick={() => {
-                      setCanceled(false);
-                      cancelRequestedRef.current = false;
-                      logRef.current = [];
-                      setCurrentOperationIndex(0);
-                    }}>Start</button>
-                    {canceled && <span className="has-text-danger">The operation was cancelled</span>}
-                  </>
-                  : <>{/* Running */}
-                    <p>
-                      <button className="button is-warning" onClick={(e) => {
-                        cancelRequestedRef.current = true;
-                        (e.target as HTMLButtonElement).disabled = true;
-                      }}>Cancel</button>
-                      <span>[{currentOperationIndex + 1} / {props.operations.length}] {props.operations[currentOperationIndex].description}</span>
-                    </p>
-                  </>
-                }
-              </div>
-              {/* <TestButtons result={result} setResult={setResult} /> */}
-            </div>
-
-            {logRef.current !== undefined && <pre ref={logPreRef}>{logRef.current.join('\n')}</pre>}
+          <div className="buttons is-left are-small">
+            {currentOperationIndex === undefined
+              ? <>{/* Not started */}
+                <button className="button is-info" disabled={currentOperationIndex !== undefined} onClick={() => {
+                  setCanceled(false);
+                  cancelRequestedRef.current = false;
+                  logRef.current = [];
+                  setCurrentOperationIndex(0);
+                }}>Start</button>
+                {canceled && <span className="has-text-danger">The operation was cancelled</span>}
+              </>
+              : <>{/* Running */}
+                <p>
+                  <button className="button is-warning" onClick={(e) => {
+                    cancelRequestedRef.current = true;
+                    (e.target as HTMLButtonElement).disabled = true;
+                  }}>Cancel</button>
+                  <span>
+                    [{currentOperationIndex + 1} / {props.operations.length}]
+                    {/* <OverflowLabel>
+                      {props.operations[currentOperationIndex].description}
+                    </OverflowLabel> */}
+                  </span>
+                </p>
+              </>
+            }
           </div>
-
-          <div>
-            <div className="level">
-              <div className="level-left">
-                <div className="level-item">
-                  <CountTag style='success' count={operationMap.get('add')?.length || 0} label='Add' />
-                </div>
-                <div className="level-item">
-                  <CountTag style='warning' count={operationMap.get('replace')?.length || 0} label='Replace' />
-                </div>
-                <div className="level-item">
-                  <CountTag style='danger' count={operationMap.get('delete')?.length || 0} label='Delete' />
-                </div>
-              </div>
-              {currentOperationIndex !== undefined &&
-                <div className="level-item">
-                  <progress className="progress is-link" value={currentOperationIndex + 1} max={props.operations.length} />
-                </div>
-              }
-              <div className="level-right">
-                <div className="level-item">
-                  <button className="button is-info is-small" disabled={currentOperationIndex !== undefined} onClick={() => props.onClose()}>Close</button>
-                </div>
-              </div>
+          {/* <TestButtons result={result} setResult={setResult} /> */}
+        </div>
+        <div className="scroll-container">
+          {logRef.current !== undefined && <pre ref={logPreRef}>{logRef.current.join('\n')}</pre>}
+        </div>
+      </div>
+    }
+    footer={
+      <div>
+        <div className="level">
+          <div className="level-left">
+            <div className="level-item">
+              <CountTag style='success' count={operationMap.get('add')?.length || 0} label='Add' />
+            </div>
+            <div className="level-item">
+              <CountTag style='warning' count={operationMap.get('replace')?.length || 0} label='Replace' />
+            </div>
+            <div className="level-item">
+              <CountTag style='danger' count={operationMap.get('delete')?.length || 0} label='Delete' />
             </div>
           </div>
-        </div >
-      </div >
-      {/* <button className="modal-close is-large" aria-label="close" onClick={() => setOperationsToPerform([])}></button> */}
-    </div >
-  </>;
+          {currentOperationIndex !== undefined &&
+            <div className="level-item">
+              <progress className="progress is-link" value={currentOperationIndex + 1} max={props.operations.length} />
+            </div>
+          }
+          <div className="level-right">
+            <div className="level-item">
+              <button className="button is-info is-small" disabled={currentOperationIndex !== undefined} onClick={() => props.onClose()}>Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  />;
 }
 
 // function TestButtons(props: {

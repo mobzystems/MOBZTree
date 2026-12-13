@@ -28,7 +28,7 @@ body,
   // margin: 0;
   // padding: 0;
   height: 100vh;
-  overflow: auto;
+  overflow: visible;
 }
 
 html[data-theme=dark] {
@@ -59,7 +59,6 @@ html[data-theme=dark] {
     grid-template-columns: 1fr 1fr;
     column-gap: 1rem;
     /* Gap between file panels */
-    overflow: auto;
     /* Space on left and right of file panels */
     padding: 0 1rem;
   }
@@ -114,9 +113,36 @@ html[data-theme=dark] {
     background-color: rgba(0, 0, 0, 70%)
   }
 
-  & .modal-content {
+  &>.modal-content>.box {
+    max-height: 100%;
+    overflow: auto;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-gap: 1rem 0;
+    
     // Do not limit dialog width
     width: auto;
+
+    &>.modal-content-header {
+      padding-bottom: 1rem;
+      border-bottom: solid 1px #ccc;
+    }
+
+    // Make the content child 100% high:
+    &>.modal-content-content {
+      overflow: auto;
+
+      & .content {
+        table {
+          font-size: small;
+        }
+      }
+    }
+
+    &>.modal-content-footer {
+      padding-top: 1rem;
+      border-top: solid 1px #ccc;
+    }
   }
 
   // When the dialog is full height, set height 100% in the dialogs
@@ -140,25 +166,6 @@ html[data-theme=dark] {
       &>* {
         width: calc(100% - 2 * 0.5rem);
         margin: 0 auto;
-      }
-    }
-  }
-
-  & .box {
-    max-height: 100%;
-    overflow: auto;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-
-    & .content {
-      overflow: auto;
-      margin: 0 0 0.5rem 0;
-      border-top: solid 1px #ccc;
-      border-bottom: solid 1px #ccc;
-      padding: 0.5rem 0;
-
-      table {
-        font-size: small;
       }
     }
   }
@@ -188,14 +195,15 @@ html[data-theme=dark] {
       text-align: left;
     }
 
-    &>div.state, &>div.action {
+    &>div.state,
+    &>div.action {
       text-align: center;
     }
 
     &>div.action>.tags {
       justify-content: center;
     }
-    
+
     &>div.size {
       text-align: right;
     }
@@ -227,6 +235,7 @@ html[data-theme=dark] {
 // Cells in a table.nowrap don't wrap
 table.nowrap>tbody>tr>td {
   white-space: nowrap;
+
   .buttons {
     flex-wrap: nowrap;
   }
@@ -244,13 +253,16 @@ table.nowrap>tbody>tr>td {
 /* Hover support */
 
 .hover {
-  & .hover-item, & .hover-item-flex {
+
+  & .hover-item,
+  & .hover-item-flex {
     display: none;
   }
 
   &:hover .hover-item {
     display: block;
   }
+
   &:hover .hover-item-flex {
     display: flex;
   }
@@ -285,6 +297,7 @@ td .tag.missing {
     justify-content: flex-end;
   }
 }
+
 .modal-close {
   background-color: black;
 }
@@ -302,11 +315,16 @@ td .tag.missing {
   grid-template-rows: auto 1fr;
   height: 100%;
 
+  &.has-gap {
+    grid-gap: 1rem;
+  }
+
   // This is the content
-  & > :nth-child(2) {
+  &> :nth-child(2) {
     overflow: auto;
     height: 100%;
   }
+
 }
 
 // A grid with a header, content, and a footer
@@ -315,9 +333,21 @@ td .tag.missing {
   height: 100%;
   grid-template-rows: auto 1fr auto;
 
+  &.has-gap {
+    grid-gap: 1rem;
+  }
+
   // This is the content
-  & > :nth-child(2) {
+  &> :nth-child(2) {
     overflow: auto;
     height: 100%;
+  }
+}
+
+.scroll-container {
+  overflow: auto;
+
+  &>* {
+    overflow: visible !important;
   }
 }

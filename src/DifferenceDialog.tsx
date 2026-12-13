@@ -17,6 +17,7 @@ import * as Path from './localpath';
 import { CountTag } from './tags';
 
 import { AddOperation, DeleteOperation, InvalidOperation, ReplaceOperation, type FileOperation } from './FileOperations';
+import { ModalDialog } from './ModalDialog';
 
 type ReportType = 'tree' | 'list' | 'preview';
 
@@ -107,14 +108,18 @@ export default function DifferenceDialog(props: {
     setCopyActions(m);
   }
 
-  return <>
-    <div className="box">
+  return <ModalDialog isFullWidth={true} isFullHeight={true}
+    header={
       <h2 className="title is-size-4"><em>{Path.join(props.diff.leftDiffName, props.relativeRootPath)}</em> vs. <em>{Path.join(props.diff.rightDiffName, props.relativeRootPath)}</em></h2>
-      <div className="content is-fullheight">
+    }
+    content={
+      <>
         {style === 'tree' && <DifferenceTree diff={props.diff} copyActions={copyActions} /* operations={operations} */ setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'list' && <DifferenceList diff={props.diff} copyActions={copyActions} setCopyAction={updateCopyAction} relativeRootPath={props.relativeRootPath} />}
         {style === 'preview' && <DifferencePreview diff={props.diff} operations={operations} relativeRootPath={props.relativeRootPath} />}
-      </div>
+      </>
+    }
+    footer={
       <div className="level is-mobile">
         <div className="level-left">
           <div className="level-item">
@@ -145,8 +150,8 @@ export default function DifferenceDialog(props: {
           </div>
         </div>
       </div>
-    </div>
-  </>;
+    }
+  />;
 }
 
 /*
@@ -340,7 +345,7 @@ function TreeDiffDir(props: {
 
   if (totalCount === 0)
     return undefined;
-  
+
   return (<li className={collapsed ? 'collapsed' : undefined}>
     <>
       <div title={props.relativePath}>
