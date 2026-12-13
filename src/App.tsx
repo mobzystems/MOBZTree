@@ -266,7 +266,7 @@ Do you want to open that web page now?`
     : ` on ${info.type}/${info.family} [${info.arch}] (${info.platform} v${info.version}) - ${info.locale}`;
 
   return <>
-    <div className="app debug-NOT">
+    <div className="app grid-header-content debug-NOT">
       <div className="header level is-mobile">
         <div className="level-left">
           <div className="level-item">

@@ -119,7 +119,7 @@ export default function FilePanel(props: {
     }
   }
 
-  return <div className="file-panel">
+  return <div className="file-panel grid-header-content-footer">
     <Heading status={props.status} setStatus={props.setStatus} onDirectoryChanged={changeDir} />
     <div className="main">
       {props.status.state === 'error' && <div className="notification is-danger">{props.status.errorMessage}</div>}
