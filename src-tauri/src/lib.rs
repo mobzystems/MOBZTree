@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::PathBuf;
 
 // // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 // #[tauri::command]
@@ -68,7 +69,27 @@ fn copy_file(from: &str, to: &str, clobber: bool) -> Result<u64, String> {
     // Do the copy
     match fs::copy(from, to) {
         Ok(bytes) => Ok(bytes),
-        Err(e) => Err(format!("Failed to copy file '{}' to '{}': {}", from, to, e))
+        Err(e) => {
+            // Copy failed! May be because one of the parent directories of the to path is missing.
+            // Get the parent path:
+            match PathBuf::from(to).parent() {
+                Some(parent) => {
+                    // Got the parent - create it:
+                    match fs::create_dir_all(parent.to_str().unwrap()) {
+                        Ok(()) => {
+                            // Try it again
+                            match fs::copy(from, to) {
+                                Ok(bytes) => Ok(bytes),
+                                Err(e) => Err(format!("Failed to copy file '{}' to '{}': {}", from, to, e))
+                            }
+                        },
+                        Err(e) => Err(format!("Failed to copy file '{}' to '{}': {}", from, to, e))
+                    }
+                },
+                None => Err(format!("Failed to copy file '{}' to '{}': {}", from, to, e))
+            }
+            // Err(format!("Failed to copy file '{}' to '{}': {}", from, to, e))
+        }
     }
 }
 

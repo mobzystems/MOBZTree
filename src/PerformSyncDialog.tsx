@@ -1,4 +1,4 @@
-// import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '@tauri-apps/api/core';
 import { FileOperation } from './FileOperations';
 import { f } from './NumberFormat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -6,14 +6,16 @@ import { CountTag } from './tags';
 import { ModalDialog } from './ModalDialog';
 import { cancelIcon, startIcon } from './icons';
 import { IconWithText } from './Icon';
+import { assertNever } from './assertNever';
 
 export default function PerformSyncDialog(props: {
   operations: FileOperation[],
   onClose: () => void
 }) {
-  // const [result, setResult] = useState('');
-
   const operationMap = useMemo(() => Map.groupBy(props.operations, (operation) => operation.type), [props.operations]);
+
+  const [testMode, setTestMode] = useState(true);
+  const [errorCount, setErrorCount] = useState(0);
 
   const [currentOperationIndex, setCurrentOperationIndex] = useState<number>();
   const cancelRequestedRef = useRef(false);
@@ -29,26 +31,65 @@ export default function PerformSyncDialog(props: {
   }
 
   useEffect(() => {
-    if (currentOperationIndex !== undefined) {
-      const l = logRef.current!.push(`[${f(currentOperationIndex + 1)}] ${props.operations[currentOperationIndex].description}... `);
-      sleep(10).then(t => {
-        clearTimeout(t);
-        logRef.current![l - 1] += 'OK';
-        if (cancelRequestedRef.current) {
+    function doNextOperation(index: number) {
+      if (cancelRequestedRef.current) {
+        setCurrentOperationIndex(undefined); // Done
+        setCanceled(true);
+      } else {
+        const newIndex = index + 1;
+        if (newIndex >= props.operations.length) {
           setCurrentOperationIndex(undefined); // Done
-          setCanceled(true);
-        } else {
-          const newIndex = currentOperationIndex + 1;
-          if (newIndex >= props.operations.length) {
-            setCurrentOperationIndex(undefined); // Done
-            setCanceled(false);
-          } else
-            setCurrentOperationIndex(newIndex); // Next
+          setCanceled(false);
+        } else
+          setCurrentOperationIndex(newIndex); // Next
+      }
+    }
+
+    if (currentOperationIndex !== undefined) {
+      const operation = props.operations[currentOperationIndex];
+      const l = logRef.current!.push(`[${f(currentOperationIndex + 1)}] ${operation.description}... `);
+
+      let operationPromise: Promise<string>;
+
+      if (testMode)
+        operationPromise = sleep(10).then(t => { clearTimeout(t); return 'TEST OK' });
+      else {
+        // p = new Promise((_, reject) => reject('Error'));
+        switch (operation.type) {
+          case 'add':
+            operationPromise = invoke<number>('copy_file', { from: operation.sourcePath, to: operation.destinationPath, clobber: false })
+              .then(bytes => `${f(bytes)} bytes copied`)
+            break;
+          case 'delete':
+            operationPromise = invoke<number>('delete_file', { path: operation.fullPath })
+              .then(() => 'Deleted')
+            break;
+          case 'replace':
+            operationPromise = invoke<number>('copy_file', { from: operation.sourcePath, to: operation.destinationPath, clobber: true })
+              .then(bytes => `${f(bytes)} bytes copied`)
+            break;
+          case 'leave':
+            operationPromise = new Promise((_, reject) => reject('Cannot execute leave operation'));
+            break;
+          default:
+            assertNever(operation);
+            operationPromise = new Promise((_, reject) => reject('Unknown operation type'));
         }
+      }
+
+      // Run the operation promise, process the result:
+      operationPromise.then(s => {
+        logRef.current![l - 1] += s;
+        doNextOperation(currentOperationIndex);
+      }).catch(error => {
+        logRef.current![l - 1] += 'ERROR: ' + error;
+        setErrorCount(n => n + 1);
+        doNextOperation(currentOperationIndex);
       })
     }
-  }, [currentOperationIndex, props.operations]);
+  }, [currentOperationIndex, props.operations, testMode]);
 
+  // Make sure the log shows the last line
   useLayoutEffect(() => {
     if (logPreRef.current !== null)
       logPreRef.current!.scrollTop = logPreRef.current!.scrollHeight;
@@ -59,20 +100,25 @@ export default function PerformSyncDialog(props: {
     content={
       <div className="content grid-header-content has-gap">
         <div>
-          <p>There are {f(props.operations.length)} operations to perform.</p>
+          <p>
+            There are {f(props.operations.length)} operations to perform.
+            <label className="checkbox"><input type="checkbox" defaultChecked={testMode} onChange={e => setTestMode(e.target.checked)} /> Test mode</label>
+          </p>
 
           <div className="buttons is-left are-small">
             {currentOperationIndex === undefined
               ? <>{/* Not started */}
-                <button className="button is-primary" disabled={currentOperationIndex !== undefined} onClick={() => {
+                <button className={`button ${testMode ? 'is-primary' : 'is-warning'}`} disabled={currentOperationIndex !== undefined} onClick={() => {
                   setCanceled(false);
                   cancelRequestedRef.current = false;
                   logRef.current = [];
+                  setErrorCount(0);
                   setCurrentOperationIndex(0);
                 }}>
                   <IconWithText icon={startIcon}>Start</IconWithText>
                 </button>
                 {canceled && <span className="has-text-danger">The operation was cancelled</span>}
+                {errorCount === 0 ? 'Operation completed without errors.' : <span className="has-text-danger">Operation completed with {errorCount} error(s)</span>}
               </>
               : <>{/* Running */}
                 <p>
@@ -84,15 +130,12 @@ export default function PerformSyncDialog(props: {
                   &nbsp;
                   <span>
                     [{f(currentOperationIndex + 1)} / {f(props.operations.length)}]
-                    {/* <OverflowLabel>
-                      {props.operations[currentOperationIndex].description}
-                    </OverflowLabel> */}
+                    {errorCount === 0 ? 'No errors encountered.' : <span className="has-text-danger">{errorCount}</span>}
                   </span>
                 </p>
               </>
             }
           </div>
-          {/* <TestButtons result={result} setResult={setResult} /> */}
         </div>
         <div className="scroll-container">
           {logRef.current !== undefined && <pre ref={logPreRef}>{logRef.current.join('\n')}</pre>}
@@ -128,43 +171,3 @@ export default function PerformSyncDialog(props: {
     }
   />;
 }
-
-// function TestButtons(props: {
-//   result: string,
-//   setResult: (result: string) => void
-// }) {
-//   return (
-//     <div className="buttons are-small">
-//       <button className="button is-primary"
-//         onClick={() => {
-//           invoke<number>('copy_file', { from: 'd:/from', to: 'd:/to', clobber: false })
-//             .then(bytes => props.setResult(f(bytes)))
-//             .catch(e => props.setResult(e.toString()));
-//         }}
-//       >
-//         Add 'to'
-//       </button>
-//       <button className="button is-warning"
-//         onClick={() => {
-//           invoke<number>('copy_file', { from: 'd:/from', to: 'd:/to', clobber: true })
-//             .then(bytes => props.setResult(f(bytes)))
-//             .catch(e => props.setResult(e.toString()));
-//         }}
-//       >
-//         Overwrite 'to'
-//       </button>
-//       <button className="button is-danger"
-//         onClick={() => {
-//           invoke<void>('delete_file', { path: 'd:/to' })
-//             .then(() => props.setResult('OK'))
-//             .catch(e => props.setResult(e.toString()));
-//         }}
-//       >
-//         Delete 'to'
-//       </button>
-//       <p>
-//         Result: {props.result}
-//       </p>
-//     </div>
-//   );
-// }
