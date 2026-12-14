@@ -7,6 +7,7 @@ import { ModalDialog } from './ModalDialog';
 import { cancelIcon, startIcon } from './icons';
 import { IconWithText } from './Icon';
 import { assertNever } from './assertNever';
+import { CheckBoxIcon } from './CheckBoxIcon';
 
 export default function PerformSyncDialog(props: {
   operations: FileOperation[],
@@ -102,13 +103,14 @@ export default function PerformSyncDialog(props: {
         <div>
           <p>
             There are {f(props.operations.length)} operations to perform.
-            <label className="checkbox"><input type="checkbox" defaultChecked={testMode} onChange={e => setTestMode(e.target.checked)} /> Test mode</label>
           </p>
 
-          <div className="buttons is-left are-small">
+          <div className="level">
+            <div className="level-left">
             {currentOperationIndex === undefined
               ? <>{/* Not started */}
-                <button className={`button ${testMode ? 'is-primary' : 'is-warning'}`} disabled={currentOperationIndex !== undefined} onClick={() => {
+              <div className="level-item">
+                <button className={`button is-small ${testMode ? 'is-primary' : 'is-warning'}`} disabled={currentOperationIndex !== undefined} onClick={() => {
                   setCanceled(false);
                   cancelRequestedRef.current = false;
                   logRef.current = [];
@@ -117,24 +119,35 @@ export default function PerformSyncDialog(props: {
                 }}>
                   <IconWithText icon={startIcon}>Start</IconWithText>
                 </button>
-                {canceled && <span className="has-text-danger">The operation was cancelled</span>}
-                {errorCount === 0 ? 'Operation completed without errors.' : <span className="has-text-danger">Operation completed with {errorCount} error(s)</span>}
+                </div>
+                {canceled && <div className="level-item">
+                  <span className="has-text-danger">The operation was cancelled</span>
+                </div>}
+                {errorCount === 0
+                  ? 'Operation completed without errors.'
+                  : <div className="level-item">
+                      <span className="has-text-danger">Operation completed with {errorCount} error(s)</span>
+                    </div>}
               </>
               : <>{/* Running */}
-                <p>
-                  <button className="button is-warning" onClick={(e) => {
+                <div className="level-item">
+                  <button className="button is-small is-warning" onClick={(e) => {
                     cancelRequestedRef.current = true;
                     (e.target as HTMLButtonElement).disabled = true;
                   }}>
                     <IconWithText icon={cancelIcon}>Cancel</IconWithText></button>
-                  &nbsp;
-                  <span>
+                </div>
+                <div className="level-item">
                     [{f(currentOperationIndex + 1)} / {f(props.operations.length)}]
-                    {errorCount === 0 ? 'No errors encountered.' : <span className="has-text-danger">{errorCount}</span>}
-                  </span>
-                </p>
+                </div>
+                {errorCount === 0
+                ? 'No errors encountered.'
+                : <div className="level-item">
+                    <span className="has-text-danger">{errorCount}</span>
+                  </div>}
               </>
             }
+            </div>
           </div>
         </div>
         <div className="scroll-container">
@@ -154,6 +167,13 @@ export default function PerformSyncDialog(props: {
             </div>
             <div className="level-item">
               <CountTag style='danger' count={operationMap.get('delete')?.length || 0} label='Delete' />
+            </div>
+            <div className="level-item">
+              {/* <label className="checkbox"><input type="checkbox" defaultChecked={testMode} onChange={e => setTestMode(e.target.checked)} /> Test mode</label> */}
+              <button className="button is-small is-info" onClick={() => setTestMode(!testMode)}>
+                <CheckBoxIcon state={testMode} />
+                <span>Test mode</span>
+              </button>
             </div>
           </div>
           {currentOperationIndex !== undefined &&
