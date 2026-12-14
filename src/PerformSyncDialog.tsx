@@ -4,6 +4,8 @@ import { f } from './NumberFormat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CountTag } from './tags';
 import { ModalDialog } from './ModalDialog';
+import { cancelIcon, startIcon } from './icons';
+import { IconWithText } from './Icon';
 
 export default function PerformSyncDialog(props: {
   operations: FileOperation[],
@@ -53,7 +55,7 @@ export default function PerformSyncDialog(props: {
   }, [currentOperationIndex]);
 
   return <ModalDialog isFullWidth={true} isFullHeight={true}
-    header={<h2 className="title is-size-4">Perform operations</h2>}
+    header={<h2 className="title is-size-4">Copy files</h2>}
     content={
       <div className="content grid-header-content has-gap">
         <div>
@@ -67,7 +69,9 @@ export default function PerformSyncDialog(props: {
                   cancelRequestedRef.current = false;
                   logRef.current = [];
                   setCurrentOperationIndex(0);
-                }}>Start</button>
+                }}>
+                  <IconWithText icon={startIcon}>Start</IconWithText>
+                </button>
                 {canceled && <span className="has-text-danger">The operation was cancelled</span>}
               </>
               : <>{/* Running */}
@@ -75,7 +79,8 @@ export default function PerformSyncDialog(props: {
                   <button className="button is-warning" onClick={(e) => {
                     cancelRequestedRef.current = true;
                     (e.target as HTMLButtonElement).disabled = true;
-                  }}>Cancel</button>
+                  }}>
+                    <IconWithText icon={cancelIcon}>Cancel</IconWithText></button>
                   &nbsp;
                   <span>
                     [{f(currentOperationIndex + 1)} / {f(props.operations.length)}]

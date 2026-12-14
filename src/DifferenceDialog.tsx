@@ -9,7 +9,8 @@ import {
   leftToRightIcon,
   rightToLeftIcon,
   deleteIcon,
-  leaveIcon
+  leaveIcon,
+  startIcon
 } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { f, fsize, fsizediff } from './NumberFormat';
@@ -18,6 +19,7 @@ import { CountTag } from './tags';
 
 import { AddOperation, DeleteOperation, InvalidOperation, ReplaceOperation, type FileOperation } from './FileOperations';
 import { ModalDialog } from './ModalDialog';
+import { IconText, IconWithText } from './Icon';
 
 type ReportType = 'tree' | 'list' | 'preview';
 
@@ -139,7 +141,9 @@ export default function DifferenceDialog(props: {
             <CountTag style="danger" label="Delete" count={operations.filter(o => o.type === 'delete').length} />
           </div>
           <div className="level-item">
-            <button className="button is-primary is-small" disabled={operations.length === 0} onClick={() => props.onStartCopy(operations)}>Start copy</button>
+            <button className="button is-primary is-small" disabled={operations.length === 0} onClick={() => props.onStartCopy(operations)}>
+              <IconWithText icon={startIcon}>Copy files</IconWithText>
+            </button>
           </div>
         </div>
         <div className="level-right">
@@ -239,14 +243,7 @@ function TreeDiffFile(props: {
 }) {
   return (<>
     <div>
-      <span className="icon-text">
-        <span className="icon">
-        </span>
-        <span className="icon has-text-info">
-          <FontAwesomeIcon icon={fileIcon} />
-        </span>
-      </span>
-      <span>{props.fileName}</span>
+      <IconText icon={fileIcon} className="has-text-info">{props.fileName}</IconText>
     </div>
 
     {props.left === undefined

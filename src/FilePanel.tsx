@@ -11,7 +11,8 @@ import {
   directoryIcon,
   fileIcon,
   // visibleIcon,
-  hiddenIcon as ignoredIcon
+  hiddenIcon as ignoredIcon,
+  cancelIcon
 } from './icons';
 import { openIcon } from './icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -19,6 +20,7 @@ import { fsize, fsizediff } from './NumberFormat'
 import { Duration } from './DateTime';
 import { CountTag } from './tags';
 import { OverflowLabel } from './OverflowLabel';
+import { IconWithText } from './Icon';
 
 // These types define the various states of this component. It starts off Clear,
 // then switches to Loading and then to Loaded or Error. Each state contains all
@@ -86,7 +88,8 @@ export default function FilePanel(props: {
   requestedCurrentFile: string | undefined,
   onChangeCurrentFile: (filename: string) => void,
   refreshCount: number,
-  triggerRefresh: () => void
+  triggerRefresh: () => void,
+  onCancelLoading: () => void
 }) {
   const [lastRequestedCurrentDirectory, setLastRequestedCurrentDirectory] = useState(props.requestedCurrentDirectory);
 
@@ -120,7 +123,7 @@ export default function FilePanel(props: {
   }
 
   return <div className="file-panel grid-header-content-footer">
-    <Heading status={props.status} setStatus={props.setStatus} onDirectoryChanged={changeDir} />
+    <Heading status={props.status} setStatus={props.setStatus} onDirectoryChanged={changeDir} onCancelLoading={props.onCancelLoading} />
     <div className="main">
       {props.status.state === 'error' && <div className="notification is-danger">{props.status.errorMessage}</div>}
       {props.status.state === 'loaded' &&
@@ -289,7 +292,6 @@ function FileList(props: {
 }
 
 /**
- * 
  * @param s1 A number of seconds
  * @param s2 A number of seconds
  * @param maxParts The maximum number of parts (from the left) to return. If 0, return all parts.
@@ -409,7 +411,8 @@ function DiffSpan(props: { text: string }) {
 function Heading(props: {
   status: State,
   setStatus: (newStatus: State) => void,
-  onDirectoryChanged: (newDirectory: TreeDirectory) => void
+  onDirectoryChanged: (newDirectory: TreeDirectory) => void,
+  onCancelLoading: () => void
 }) {
   let heading: ReactElement;
   let buttons: ReactElement;
@@ -449,9 +452,9 @@ function Heading(props: {
       buttons = <button className="button is-warning"
         title="Cancel loading the directory tree"
         disabled={props.status.cancel}
-        onClick={() => (props.status as LoadingState).cancel = true}
+        onClick={() => props.onCancelLoading()}
       >
-        {props.status.cancel ? 'Cancelled' : 'Cancel'}
+        <IconWithText icon={cancelIcon}>{props.status.cancel ? 'Cancelled' : 'Cancel'}</IconWithText>
       </button>
       break;
     case 'loaded':

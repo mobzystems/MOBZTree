@@ -18,7 +18,9 @@ export {
   faSquareCheck as trueIcon,
   faTrash as deleteIcon,
   faStop as leaveIcon,
-  faArrowRightArrowLeft as swapIcon
+  faArrowRightArrowLeft as swapIcon,
+  faPlay as startIcon,
+  faStop as cancelIcon,
 } from '@fortawesome/free-solid-svg-icons';
 
 export { 

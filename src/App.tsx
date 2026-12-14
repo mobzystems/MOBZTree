@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import './App.scss';
 
 import { darkThemeIcon, lightThemeIcon, timeIcon, updateIcon, sizeIcon, reportIcon, swapIcon } from './icons';
@@ -37,7 +37,10 @@ export default function App() {
   const [info, setInfo] = useState<Info>();
 
   const [leftState, setLeftState] = useState<State>({ state: 'clear', lastPath: undefined });
+  const leftLoadingCanceledRef = useRef(false);
+  
   const [rightState, setRightState] = useState<State>({ state: 'clear', lastPath: undefined });
+  const rightLoadingCanceledRef = useRef(false);
 
   const [helpMessage, setHelpMessage] = useState<string>();
 
@@ -68,54 +71,51 @@ export default function App() {
 
   const updateStatus = async (
     treeState: State,
-    setTreeState: (newState: State) => void
+    setTreeState: (newState: State) => void,
+    canceledRef: RefObject<boolean>
   ) => {
-    // console.info(`FilePanel '${props.name}': status changed to '${status.state}'`);
-
-    const currentStatus = treeState;
-
-    if (currentStatus.state === 'clear') {
+    if (treeState.state === 'clear') {
       // Nothing to do
-    } else if (currentStatus.state === 'loading' && currentStatus.loadingPath === undefined) {
-      // await sleep(1000); // Simulate a delay for testing
+    } else if (treeState.state === 'loading' && treeState.loadingPath === undefined) {
+      // Reset the cancel flasg to false
+      canceledRef.current = false;
 
       let time = new Date().valueOf();
 
       try {
-        const tree = await FileTree.load(currentStatus.requestedPath, (path: string) => {
+        const tree = await FileTree.load(treeState.requestedPath, (path: string) => {
           // console.info(`Loading '${path}'`);
           // Only update the loading path every ... ms
           const newTime = new Date().valueOf();
           if (newTime - time > MIN_TIME_BETWEEN_UPDATES) {
-            setTreeState({ ...currentStatus, loadingPath: path });
+            setTreeState({ ...treeState, loadingPath: path, cancel: canceledRef.current });
             time = newTime;
           }
-          return currentStatus.cancel;
+          return canceledRef.current;
         });
 
-        if (currentStatus.cancel)
+        if (canceledRef.current)
           throw new Error('Loading was cancelled');
 
-        setTreeState({ state: 'loaded', path: currentStatus.requestedPath, tree: tree, currentDirectory: tree, message: undefined });
+        setTreeState({ state: 'loaded', path: treeState.requestedPath, tree: tree, currentDirectory: tree, message: undefined });
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       catch (e: any) {
         // Handle error case
-        setTreeState({ state: 'error', errorPath: currentStatus.requestedPath, errorMessage: ('message' in e ? e.message : e.toString()) });
+        setTreeState({ state: 'error', errorPath: treeState.requestedPath, errorMessage: ('message' in e ? e.message : e.toString()) });
       }
       // } else if (treeState.status.state === "loaded") {
       //   treeState.status.currentDirectory = treeState.status.tree;
     }
-
   }
 
   // React to a change in status
   useEffect(() => {
-    updateStatus(leftState, setLeftState);
+    updateStatus(leftState, setLeftState, leftLoadingCanceledRef);
   }, [leftState]);
 
   useEffect(() => {
-    updateStatus(rightState, setRightState);
+    updateStatus(rightState, setRightState, rightLoadingCanceledRef);
   }, [rightState]);
 
   const diff = useMemo(() => {
@@ -378,6 +378,7 @@ Do you want to open that web page now?`
           onChangeCurrentFile={changeCurrentFile}
           refreshCount={leftRefreshCount}
           triggerRefresh={() => setRightRefreshCount(n => n + 1)}
+          onCancelLoading={() => { leftLoadingCanceledRef.current = true; }}
         />
         <FilePanel name="Right"
           status={rightState}
@@ -390,6 +391,7 @@ Do you want to open that web page now?`
           onChangeCurrentFile={changeCurrentFile}
           refreshCount={rightRefreshCount}
           triggerRefresh={() => setLeftRefreshCount(n => n + 1)}
+          onCancelLoading={() => { rightLoadingCanceledRef.current = true; }}
         />
       </div>
       {/* <div className="status">
