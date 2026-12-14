@@ -340,8 +340,8 @@ Do you want to open that web page now?`
           <div className="level-item">
             <div className="buttons are-small">
               <button className="button is-info"
-                title="Show a report of the differences"
-                disabled={diff === undefined}
+                title={(leftState.state === 'loaded' && leftState.message !== undefined) || (rightState.state === 'loaded' && rightState.message !== undefined) ? 'Can only show difference when both directories exist' : 'Show a report of the differences'}
+                disabled={diff === undefined || (leftState.state === 'loaded' && leftState.message !== undefined) || (rightState.state === 'loaded' && rightState.message !== undefined)}
                 onClick={() => setReportDialogVisible(true)}
               >
                 <span className="icon">

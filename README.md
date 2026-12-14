@@ -37,7 +37,6 @@ To quickly open ne or two directories a startup, use:
 - BUG: when changing comparison mode, the ignore list is cleared
 - Bug: the current directory can stick around even when another directory is opened
 - Introduce "merge strategy": copy left to right/right to left, how to deal with extra files
-- Should only be able to compare directories that exist on both sides
 
 ## Nice to have
 
@@ -69,8 +68,9 @@ To quickly open ne or two directories a startup, use:
 - Display the shortest difference path between two relative paths, i.e. ignore common parts at the end
 - Copying a non-existent file to an existing file is in fact a delete operation
 - Button to swap left and right tree (requires tree state to be hoisted up to App)
+- Actually copy files through Rust backend
+- Should only be able to compare directories that exist on both sides
 
 ## In progress
 
 - Working out the waty to present differences visually
-- Actually copy files through Rust backend
