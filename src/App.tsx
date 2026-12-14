@@ -98,6 +98,8 @@ export default function App() {
           throw new Error('Loading was cancelled');
 
         setTreeState({ state: 'loaded', path: treeState.requestedPath, tree: tree, currentDirectory: tree, message: undefined });
+        // Set the current directory back to the root so we don't end up with a stale state
+        setCurrentDirectory('');
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       catch (e: any) {
