@@ -32,10 +32,10 @@ To quickly open ne or two directories a startup, use:
 
 ## TODO
 
+- BUG: when changing comparison mode, the ignore list is cleared
 - Prevent loading loops through circular directory links (build entrymap while loading, skip already loaded directories)
 - Partial refresh (i.e. reload the current directory, not the entire tree)
-- BUG: when changing comparison mode, the ignore list is cleared
-- Introduce "merge strategy": copy left to right/right to left, how to deal with extra files
+- Introduce "Sync strategy": copy left to right/right to left, how to deal with extra files
 
 ## Nice to have
 

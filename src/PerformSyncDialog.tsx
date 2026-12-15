@@ -16,7 +16,7 @@ export default function PerformSyncDialog(props: {
   const operationMap = useMemo(() => Map.groupBy(props.operations, (operation) => operation.type), [props.operations]);
 
   const [testMode, setTestMode] = useState(true);
-  const [errorCount, setErrorCount] = useState(0);
+  const [errorCount, setErrorCount] = useState<number>();  // undefined means 'never ran'
 
   const [currentOperationIndex, setCurrentOperationIndex] = useState<number>();
   const cancelRequestedRef = useRef(false);
@@ -32,20 +32,6 @@ export default function PerformSyncDialog(props: {
   }
 
   useEffect(() => {
-    function doNextOperation(index: number) {
-      if (cancelRequestedRef.current) {
-        setCurrentOperationIndex(undefined); // Done
-        setCanceled(true);
-      } else {
-        const newIndex = index + 1;
-        if (newIndex >= props.operations.length) {
-          setCurrentOperationIndex(undefined); // Done
-          setCanceled(false);
-        } else
-          setCurrentOperationIndex(newIndex); // Next
-      }
-    }
-
     if (currentOperationIndex !== undefined) {
       const operation = props.operations[currentOperationIndex];
       const l = logRef.current!.push(`[${f(currentOperationIndex + 1)}] ${operation.description}... `);
@@ -80,12 +66,25 @@ export default function PerformSyncDialog(props: {
 
       // Run the operation promise, process the result:
       operationPromise.then(s => {
+        // Success: add the result to the log
         logRef.current![l - 1] += s;
-        doNextOperation(currentOperationIndex);
       }).catch(error => {
+        // Error: add the error to the log
         logRef.current![l - 1] += 'ERROR: ' + error;
-        setErrorCount(n => n + 1);
-        doNextOperation(currentOperationIndex);
+        setErrorCount(n => n! + 1);
+      }).finally(() => {
+        // Always: on to the next operation!
+        if (cancelRequestedRef.current) {
+          setCurrentOperationIndex(undefined); // Done
+          setCanceled(true);
+        } else {
+          const newIndex = currentOperationIndex + 1;
+          if (newIndex >= props.operations.length) {
+            setCurrentOperationIndex(undefined); // Done
+            setCanceled(false);
+          } else
+            setCurrentOperationIndex(newIndex); // Next
+        }
       })
     }
   }, [currentOperationIndex, props.operations, testMode]);
@@ -97,7 +96,7 @@ export default function PerformSyncDialog(props: {
   }, [currentOperationIndex]);
 
   return <ModalDialog isFullWidth={true} isFullHeight={true}
-    header={<h2 className="title is-size-4">Copy files</h2>}
+    header={<h2 className="title is-size-4">Synchronize trees</h2>}
     content={
       <div className="content grid-header-content has-gap">
         <div>
@@ -107,51 +106,55 @@ export default function PerformSyncDialog(props: {
 
           <div className="level">
             <div className="level-left">
-            {currentOperationIndex === undefined
-              ? <>{/* Not started */}
-              <div className="level-item">
-                <button className={`button is-small ${testMode ? 'is-primary' : 'is-warning'}`} disabled={currentOperationIndex !== undefined} onClick={() => {
-                  setCanceled(false);
-                  cancelRequestedRef.current = false;
-                  logRef.current = [];
-                  setErrorCount(0);
-                  setCurrentOperationIndex(0);
-                }}>
-                  <IconWithText icon={startIcon}>Start</IconWithText>
-                </button>
-                </div>
-                {canceled && <div className="level-item">
-                  <span className="has-text-danger">The operation was cancelled</span>
-                </div>}
-                {errorCount === 0
-                  ? 'Operation completed without errors.'
-                  : <div className="level-item">
-                      <span className="has-text-danger">Operation completed with {errorCount} error(s)</span>
+              {currentOperationIndex === undefined
+                ? <>{/* Not started */}
+                  <div className="level-item">
+                    <button className={`button is-small ${testMode ? 'is-primary' : 'is-warning'}`} disabled={currentOperationIndex !== undefined} onClick={() => {
+                      setCanceled(false);
+                      cancelRequestedRef.current = false;
+                      logRef.current = [];
+                      setErrorCount(0);
+                      setCurrentOperationIndex(0);
+                    }}>
+                      <IconWithText icon={startIcon}>{testMode ? 'Test sync' : 'Start sync'}</IconWithText>
+                    </button>
+                  </div>
+                  {canceled &&
+                    <div className="level-item">
+                      <span className="has-text-danger">The operation was cancelled</span>
                     </div>}
-              </>
-              : <>{/* Running */}
-                <div className="level-item">
-                  <button className="button is-small is-warning" onClick={(e) => {
-                    cancelRequestedRef.current = true;
-                    (e.target as HTMLButtonElement).disabled = true;
-                  }}>
-                    <IconWithText icon={cancelIcon}>Cancel</IconWithText></button>
-                </div>
-                <div className="level-item">
+                  {errorCount !== undefined &&
+                    (errorCount === 0
+                      ? 'Operation completed without errors.'
+                      : <div className="level-item">
+                        <span className="has-text-danger">Operation completed with {errorCount} error(s)</span>
+                      </div>)}
+                </>
+                : <>{/* Running */}
+                  <div className="level-item">
+                    <button className="button is-small is-warning" onClick={(e) => {
+                      cancelRequestedRef.current = true;
+                      (e.target as HTMLButtonElement).disabled = true;
+                    }}>
+                      <IconWithText icon={cancelIcon}>Cancel</IconWithText></button>
+                  </div>
+                  <div className="level-item">
                     [{f(currentOperationIndex + 1)} / {f(props.operations.length)}]
-                </div>
-                {errorCount === 0
-                ? 'No errors encountered.'
-                : <div className="level-item">
-                    <span className="has-text-danger">{errorCount}</span>
-                  </div>}
-              </>
-            }
+                  </div>
+                  {errorCount === 0
+                    ? 'No errors encountered.'
+                    : <div className="level-item">
+                      <span className="has-text-danger">{errorCount}</span>
+                    </div>}
+                </>
+              }
             </div>
           </div>
         </div>
         <div className="scroll-container">
-          {logRef.current !== undefined && <pre ref={logPreRef}>{logRef.current.join('\n')}</pre>}
+          {logRef.current !== undefined &&
+            <pre className="has-text-small" ref={logPreRef}>{logRef.current.join('\n')}</pre>
+          }
         </div>
       </div>
     }

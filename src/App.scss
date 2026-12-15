@@ -132,10 +132,8 @@ html[data-theme=dark] {
     &>.modal-content-content {
       overflow: auto;
 
-      & .content {
-        table {
-          font-size: small;
-        }
+      table {
+        font-size: small;
       }
     }
 

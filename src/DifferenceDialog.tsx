@@ -110,6 +110,11 @@ export default function DifferenceDialog(props: {
     setCopyActions(m);
   }
 
+  if (!Array.from(copyActions.values()).some(action => action !== 'leave'))
+  {
+    return <ModalDialog header={<h2 className="title is-size-4">Show differences</h2>} content={<p>There are no differences between the trees.</p>} footer={<button className="button is-info is-small is-pulled-right" onClick={() => props.onClose()}>Close</button>} />
+  }
+
   return <ModalDialog isFullWidth={true} isFullHeight={true}
     header={
       <h2 className="title is-size-4"><em>{Path.join(props.diff.leftDiffName, props.relativeRootPath)}</em> vs. <em>{Path.join(props.diff.rightDiffName, props.relativeRootPath)}</em></h2>
@@ -142,7 +147,7 @@ export default function DifferenceDialog(props: {
           </div>
           <div className="level-item">
             <button className="button is-primary is-small" disabled={operations.length === 0} onClick={() => props.onStartCopy(operations)}>
-              <IconWithText icon={startIcon}>Copy files</IconWithText>
+              <IconWithText icon={startIcon}>Synchronize</IconWithText>
             </button>
           </div>
         </div>
