@@ -14,8 +14,6 @@ export {
   faBackward as rightToLeftIcon,
   faRuler as sizeIcon, 
   faChartLine as reportIcon,
-  faSquare as falseIcon, 
-  faSquareCheck as trueIcon,
   faTrash as deleteIcon,
   faStop as leaveIcon,
   faArrowRightArrowLeft as swapIcon,
@@ -24,6 +22,8 @@ export {
 } from '@fortawesome/free-solid-svg-icons';
 
 export { 
+  faSquare as falseIcon, 
+  faSquareCheck as trueIcon,
   faMoon as darkThemeIcon, 
   faSun as lightThemeIcon, 
   faClock as timeIcon, 
