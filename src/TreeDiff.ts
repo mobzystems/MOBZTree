@@ -158,6 +158,10 @@ export class TreeDiff {
 
   protected ignoredPaths = new Set<string>();
 
+  // Attempt to keep the ignore list when a diff changes. TODO
+  // getIgnoredPaths = () => this.ignoredPaths;
+  // ignoreAll = (set: Set<string>) => this.ignoredPaths = set;
+
   ignore(relativePath: string) {
     this.ignoredPaths.add(relativePath);
   }

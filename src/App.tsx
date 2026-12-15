@@ -122,6 +122,9 @@ export default function App() {
     if (leftState.state === 'loaded' && rightState.state == 'loaded') {
       if (lastDiff === undefined || lastDiff.leftTree !== leftState.tree || lastDiff.rightTree !== rightState.tree || lastDiff.compareSize !== compareSize || lastDiff.compareTime !== compareTime) {
         const newDiff = new TreeDiff(leftState.tree, rightState.tree, compareSize, compareTime);
+        // // Hack for now: keep the ignored paths
+        // if (lastDiff !== undefined && lastDiff.leftTree === leftState.tree && lastDiff.rightTree === rightState.tree)
+        //   newDiff.ignoreAll(lastDiff.getIgnoredPaths());
         setLastDiff(newDiff);
         return newDiff;
       } else {
