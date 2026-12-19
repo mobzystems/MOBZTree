@@ -5,9 +5,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CountTag } from './tags';
 import { ModalDialog } from './ModalDialog';
 import { cancelIcon, startIcon } from './icons';
-import { IconWithText } from './Icon';
+import { InnerIcon } from './Icon';
 import { assertNever } from './assertNever';
 import { CheckBoxIcon } from './CheckBoxIcon';
+import { Level, LevelLeft, LevelItem, LevelRight } from './Level';
 
 export default function PerformSyncDialog(props: {
   operations: FileOperation[],
@@ -104,11 +105,11 @@ export default function PerformSyncDialog(props: {
             There are {f(props.operations.length)} operations to perform.
           </p>
 
-          <div className="level">
-            <div className="level-left">
+          <Level>
+            <LevelLeft>
               {currentOperationIndex === undefined
                 ? <>{/* Not started */}
-                  <div className="level-item">
+                  <LevelItem>
                     <button className={`button is-small ${testMode ? 'is-primary' : 'is-warning'}`} disabled={currentOperationIndex !== undefined} onClick={() => {
                       setCanceled(false);
                       cancelRequestedRef.current = false;
@@ -116,40 +117,40 @@ export default function PerformSyncDialog(props: {
                       setErrorCount(0);
                       setCurrentOperationIndex(0);
                     }}>
-                      <IconWithText icon={startIcon}>{testMode ? 'Test sync' : 'Start sync'}</IconWithText>
+                      <InnerIcon icon={startIcon}>{testMode ? 'Test sync' : 'Start sync'}</InnerIcon>
                     </button>
-                  </div>
+                  </LevelItem>
                   {canceled &&
-                    <div className="level-item">
+                    <LevelItem>
                       <span className="has-text-danger">The operation was cancelled</span>
-                    </div>}
+                    </LevelItem>}
                   {errorCount !== undefined &&
                     (errorCount === 0
                       ? 'Operation completed without errors.'
-                      : <div className="level-item">
+                      : <LevelItem>
                         <span className="has-text-danger">Operation completed with {errorCount} error(s)</span>
-                      </div>)}
+                      </LevelItem>)}
                 </>
                 : <>{/* Running */}
-                  <div className="level-item">
+                  <LevelItem>
                     <button className="button is-small is-warning" onClick={(e) => {
                       cancelRequestedRef.current = true;
                       (e.target as HTMLButtonElement).disabled = true;
                     }}>
-                      <IconWithText icon={cancelIcon}>Cancel</IconWithText></button>
-                  </div>
-                  <div className="level-item">
+                      <InnerIcon icon={cancelIcon}>Cancel</InnerIcon></button>
+                  </LevelItem>
+                  <LevelItem>
                     [{f(currentOperationIndex + 1)} / {f(props.operations.length)}]
-                  </div>
+                  </LevelItem>
                   {errorCount === 0
                     ? 'No errors encountered.'
-                    : <div className="level-item">
+                    : <LevelItem>
                       <span className="has-text-danger">{errorCount}</span>
-                    </div>}
+                    </LevelItem>}
                 </>
               }
-            </div>
-          </div>
+            </LevelLeft>
+          </Level>
         </div>
         <div className="scroll-container">
           {logRef.current !== undefined &&
@@ -160,36 +161,36 @@ export default function PerformSyncDialog(props: {
     }
     footer={
       <div>
-        <div className="level">
-          <div className="level-left">
-            <div className="level-item">
+        <Level>
+          <LevelLeft>
+            <LevelItem>
               <CountTag style='success' count={operationMap.get('add')?.length || 0} label='Add' />
-            </div>
-            <div className="level-item">
+            </LevelItem>
+            <LevelItem>
               <CountTag style='warning' count={operationMap.get('replace')?.length || 0} label='Replace' />
-            </div>
-            <div className="level-item">
+            </LevelItem>
+            <LevelItem>
               <CountTag style='danger' count={operationMap.get('delete')?.length || 0} label='Delete' />
-            </div>
-            <div className="level-item">
+            </LevelItem>
+            <LevelItem>
               {/* <label className="checkbox"><input type="checkbox" defaultChecked={testMode} onChange={e => setTestMode(e.target.checked)} /> Test mode</label> */}
               <button className="button is-small is-info" onClick={() => setTestMode(!testMode)}>
                 <CheckBoxIcon state={testMode} />
                 <span>Test mode</span>
               </button>
-            </div>
-          </div>
+            </LevelItem>
+          </LevelLeft>
           {currentOperationIndex !== undefined &&
-            <div className="level-item">
+            <LevelItem>
               <progress className="progress is-link" value={currentOperationIndex + 1} max={props.operations.length} />
-            </div>
+            </LevelItem>
           }
-          <div className="level-right">
-            <div className="level-item">
+          <LevelRight>
+            <LevelItem>
               <button className="button is-info is-small" disabled={currentOperationIndex !== undefined} onClick={() => props.onClose()}>Close</button>
-            </div>
-          </div>
-        </div>
+            </LevelItem>
+          </LevelRight>
+        </Level>
       </div>
     }
   />;

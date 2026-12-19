@@ -20,7 +20,8 @@ import { fsize, fsizediff } from './NumberFormat'
 import { Duration } from './DateTime';
 import { CountTag } from './tags';
 import { OverflowLabel } from './OverflowLabel';
-import { IconWithText } from './Icon';
+import { Icon, IconText, InnerIcon } from './Icon';
+import { Level, LevelItem, LevelLeft, LevelRight } from './Level';
 
 // These types define the various states of this component. It starts off Clear,
 // then switches to Loading and then to Loaded or Error. Each state contains all
@@ -218,14 +219,9 @@ function DirectoryItem(props: {
     {/* is-display-flex prevents the floating hover panel from wrapping */}
     <td className="hover is-display-flex">
       <a href="#" className="is-flex-grow-1" onClick={(e) => { e.preventDefault(); props.onClick() }}>
-        <span className="icon-text">
-          <span className="icon has-text-warning">
-            <FontAwesomeIcon icon={directoryIcon} />
-          </span>
-          <span>
-            {props.directory.name}
-          </span>
-        </span>
+        <IconText className="has-text-warning" icon={directoryIcon}>
+          {props.directory.name}
+        </IconText>
       </a>
       {props.diff !== undefined &&
         (ignored
@@ -385,14 +381,9 @@ function FileItem(props: {
 
   return <tr className={isSelected ? 'is-selected' : ''} onClick={() => selectFileName(props.file.name)} ref={currentFileRef}>
     <td>
-      <span className="icon-text">
-        <span className="icon has-text-info">
-          <FontAwesomeIcon icon={fileIcon} />
-        </span>
-        <span>
+      <IconText className="has-text-info" icon={fileIcon}>
           {props.file.name}
-        </span>
-      </span>
+      </IconText>
     </td>
     <td align="center">
       {diffType !== undefined ? <div className={`tag ${diffClass(diffType)}`}>{diffType}</div> : '-'}
@@ -435,16 +426,16 @@ function Heading(props: {
 
   switch (props.status.state) {
     case 'clear':
-      heading = <div className="level-item">
+      heading = <LevelItem>
         <a href="#"
           onClick={e => { e.preventDefault(); openPath(); }}
         >Open a directory</a>&nbsp;to get started
-      </div>;
+      </LevelItem>;
       buttons = <button className={'button is-small is-primary'}
         title="Open an directory tree"
         onClick={() => openPath()}
       >
-        <span className="icon is-small"><FontAwesomeIcon icon={openIcon} /></span>
+        <Icon className="is-small" icon={openIcon} />
       </button>;
       break;
     case 'loading':
@@ -454,7 +445,7 @@ function Heading(props: {
         disabled={props.status.cancel}
         onClick={() => props.onCancelLoading()}
       >
-        <IconWithText icon={cancelIcon}>{props.status.cancel ? 'Cancelled' : 'Cancel'}</IconWithText>
+        <InnerIcon icon={cancelIcon}>{props.status.cancel ? 'Cancelled' : 'Cancel'}</InnerIcon>
       </button>
       break;
     case 'loaded':
@@ -468,47 +459,47 @@ function Heading(props: {
           disabled={props.status.currentDirectory.fullPath === props.status.tree.rootPath}
           onClick={() => setPath((props.status as LoadedState).tree)}
         >
-          <span className="icon is-small"><FontAwesomeIcon icon={homeIcon} /></span>
+          <Icon className="is-small" icon={homeIcon} />
         </button>
         <button className="button is-info"
           title="Go one level up in directory tree"
           disabled={props.status.currentDirectory.parentDirectory === undefined}
           onClick={() => setPath((props.status as LoadedState).currentDirectory.parentDirectory ?? (props.status as LoadedState).tree)}
         >
-          <span className="icon is-small"><FontAwesomeIcon icon={upIcon} /></span>
+          <Icon className="is-small" icon={upIcon} />
         </button>
         <button className="button is-primary"
           title="Refresh the current directory tree"
           onClick={() => props.setStatus(requestedPathState((props.status as LoadedState).tree.rootPath))}
         >
-          <span className="icon is-small"><FontAwesomeIcon icon={refreshIcon} /></span>
+          <Icon className="is-small" icon={refreshIcon} />
         </button>
         <button className="button is-danger"
           title="Close the current directory tree"
           onClick={() => props.setStatus({ state: 'clear', lastPath: (props.status as LoadedState).path })}
         >
-          <span className="icon is-small"><FontAwesomeIcon icon={closeIcon} /></span>
+          <Icon className="is-small"icon={closeIcon} />
         </button>
       </>;
       break;
     case 'error':
       heading = <span className="has-text-danger">{props.status.errorPath}</span>;
       buttons = <button className={'button is-small is-primary'} onClick={() => openPath()}>
-        <span className="icon is-small"><FontAwesomeIcon icon={openIcon} /></span>
+        <Icon className="is-small" icon={openIcon} />
       </button>;
   }
 
   return <div className="header">
-    <div className="level is-mobile">
-      <div className="level-left">
+    <Level className="is-mobile">
+      <LevelLeft>
         {heading}
-      </div>
-      <div className="level-right">
+      </LevelLeft>
+      <LevelRight>
         <div className="buttons has-addons are-small">
           {buttons}
         </div>
-      </div>
-    </div>
+      </LevelRight>
+    </Level>
   </div>
 }
 
@@ -518,33 +509,33 @@ function StatusBar(props: {
 }) {
   switch (props.status.state) {
     case 'clear':
-      return <div className="level is-mobile">
-        <div className="level-left">
-          <div className="level-item">
+      return <Level className="is-mobile">
+        <LevelLeft>
+          <LevelItem>
             <span className="is-italic">No directory selected</span>
-          </div>
-        </div>
-      </div>;
+          </LevelItem>
+        </LevelLeft>
+      </Level>;
     case 'loading':
       return <OverflowLabel><em>{(props.status.loadingPath ?? props.status.requestedPath)}&hellip;</em></OverflowLabel>
     case 'loaded':
-      return <div className="level is-mobile">
-        <div className="level-left">
-          <div className="level-item">
+      return <Level className="is-mobile">
+        <LevelLeft>
+          <LevelItem>
             <CountTag style="warning" label="Directories" count={props.status.currentDirectory.directories.length} />
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <CountTag style="info" label="Files" count={props.status.currentDirectory.files.length} />
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             {props.status.message !== undefined
               ? <span className="has-text-danger">{props.status.message}</span>
               : <span className="has-text-small">{`...${Path.sep}${props.status.tree.relativePath(props.status.currentDirectory.fullPath)}`}</span>
             }
             {/* <span>[{props.refreshCount}]</span> */}
-          </div>
-        </div>
-      </div>;
+          </LevelItem>
+        </LevelLeft>
+      </Level>;
     case 'error':
       return <span className="has-text-danger">There was an error loading the directory</span>
   }

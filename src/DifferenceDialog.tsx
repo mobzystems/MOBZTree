@@ -12,14 +12,14 @@ import {
   leaveIcon,
   startIcon
 } from './icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { f, fsize, fsizediff } from './NumberFormat';
 import * as Path from './localpath';
 import { CountTag } from './tags';
 
 import { AddOperation, DeleteOperation, InvalidOperation, ReplaceOperation, type FileOperation } from './FileOperations';
 import { ModalDialog } from './ModalDialog';
-import { IconText, IconWithText } from './Icon';
+import { Icon, IconText, InnerIcon } from './Icon';
+import { Level, LevelLeft, LevelItem, LevelRight } from './Level';
 
 type ReportType = 'tree' | 'list' | 'preview';
 
@@ -110,8 +110,7 @@ export default function DifferenceDialog(props: {
     setCopyActions(m);
   }
 
-  if (!Array.from(copyActions.values()).some(action => action !== 'leave'))
-  {
+  if (!Array.from(copyActions.values()).some(action => action !== 'leave')) {
     return <ModalDialog header={<h2 className="title is-size-4">Show differences</h2>} content={<p>There are no differences between the trees.</p>} footer={<button className="button is-info is-small is-pulled-right" onClick={() => props.onClose()}>Close</button>} />
   }
 
@@ -127,38 +126,38 @@ export default function DifferenceDialog(props: {
       </>
     }
     footer={
-      <div className="level is-mobile">
-        <div className="level-left">
-          <div className="level-item">
+      <Level className="is-mobile">
+        <LevelLeft>
+          <LevelItem>
             <div className="buttons is-right has-addons">
               <button className={`button is-small ${style === 'tree' ? 'is-info' : ''}`} onClick={() => setStyle('tree')}>Tree</button>
               {/* <button className={`button is-small ${style === 'list' ? 'is-info' : ''}`} onClick={() => setStyle('list')}>List</button> */}
               <button className={`button is-small ${style === 'preview' ? 'is-info' : ''}`} disabled={operations.length === 0} onClick={() => setStyle('preview')}>Preview</button>
             </div>
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <CountTag style="success" label="Add" count={operations.filter(o => o.type === 'add').length} />
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <CountTag style="warning" label="Replace" count={operations.filter(o => o.type === 'replace').length} />
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <CountTag style="danger" label="Delete" count={operations.filter(o => o.type === 'delete').length} />
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <button className="button is-primary is-small" disabled={operations.length === 0} onClick={() => props.onStartCopy(operations)}>
-              <IconWithText icon={startIcon}>Synchronize</IconWithText>
+              <InnerIcon icon={startIcon}>Synchronize</InnerIcon>
             </button>
-          </div>
-        </div>
-        <div className="level-right">
-          <div className="level-item">
+          </LevelItem>
+        </LevelLeft>
+        <LevelRight>
+          <LevelItem>
             <div className="buttons is-right">
               <button className="button is-info is-small" onClick={() => props.onClose()}>Close</button>
             </div>
-          </div>
-        </div>
-      </div>
+          </LevelItem>
+        </LevelRight>
+      </Level>
     }
   />;
 }
@@ -177,7 +176,7 @@ function CopyActionControl(props: {
       className={`button ${props.left !== undefined ? (props.right === undefined ? 'is-danger' : 'is-warning') : 'is-success'} ${props.copyAction === 'right-to-left' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('right-to-left')}
     >
-      <FontAwesomeIcon icon={props.right === undefined ? deleteIcon : rightToLeftIcon} />
+      <Icon icon={props.right === undefined ? deleteIcon : rightToLeftIcon} />
     </button>
 
     <button
@@ -185,14 +184,14 @@ function CopyActionControl(props: {
       onClick={() => props.setCopyAction('leave')}
       title="Leave this file alone"
     >
-      <FontAwesomeIcon icon={leaveIcon} />
+      <Icon icon={leaveIcon} />
     </button>
 
     <button
       className={`button ${props.right !== undefined ? (props.left === undefined ? 'is-danger' : 'is-warning') : 'is-success'} ${props.copyAction === 'left-to-right' ? '' : 'is-light'}`}
       onClick={() => props.setCopyAction('left-to-right')}
     >
-      <FontAwesomeIcon icon={props.left === undefined ? deleteIcon : leftToRightIcon} />
+      <Icon icon={props.left === undefined ? deleteIcon : leftToRightIcon} />
     </button>
   </div>
   );
@@ -260,14 +259,14 @@ function TreeDiffFile(props: {
     }
 
     <div className="action">
-      <div className="level">
-        <div className="level-item">
+      <Level>
+        <LevelItem>
           <CopyActionControl
             left={props.left}
             right={props.right}
             copyAction={props.copyAction} setCopyAction={(action) => props.setCopyAction(action)} />
-        </div>
-      </div>
+        </LevelItem>
+      </Level>
     </div>
 
     {props.right === undefined
@@ -352,12 +351,13 @@ function TreeDiffDir(props: {
     <>
       <div title={props.relativePath}>
         <span className="icon-text">
-          <span className="icon" onClick={() => setCollapsed(!collapsed)}>
-            {!ignored && (subdirectories.length !== 0 || subFiles.length !== 0) && totalCount !== 0 && <FontAwesomeIcon icon={collapsed ? collapsedIcon : expandedIcon} />}
-          </span>
-          <span className="icon">
-            <FontAwesomeIcon icon={directoryIcon} className={ignored ? 'has-text-warning-light' : 'has-text-warning'} />
-          </span>
+          {!ignored && (subdirectories.length !== 0 || subFiles.length !== 0) && totalCount !== 0 && 
+            <Icon
+              onClick={() => setCollapsed(!collapsed)}
+              icon={collapsed ? collapsedIcon : expandedIcon}
+            />
+          }
+          <Icon icon={directoryIcon} className={ignored ? 'has-text-warning-light' : 'has-text-warning'} />
         </span>
         <span className={`name${ignored ? ' is-stricken' : ''}`}>{props.name}</span>
       </div>
@@ -563,25 +563,21 @@ function DifferencePreview(props: {
               <td>{operation.path}</td>
               <td align="center">
                 {operation.type === 'delete'
-                  ? <span className="icon has-text-danger" title="This operation will delete the extra file">
-                    <FontAwesomeIcon icon={deleteIcon} />
-                  </span>
+                  ? <Icon className="has-text-danger" icon={deleteIcon} title="This operation will delete the extra file" />
                   : operation.type === 'add'
-                    ? <span
-                      className="icon has-text-success"
+                    ? <Icon
+                      className="has-text-success"
+                      icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon}
                       title="This operation will create the extra file"
-                    >
-                      <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
-                    </span>
+                    />
                     : operation.type === 'replace'
-                      ? <span
-                        className="icon has-text-warning"
+                      ? <Icon
+                        className="has-text-warning"
+                        icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon}
                         title="This operation will replace the destination file"
-                      >
-                        <FontAwesomeIcon icon={operation.action === 'left-to-right' ? leftToRightIcon : rightToLeftIcon} />
-                      </span>
+                      />
                       : operation.type === 'leave'
-                        ? <span className="has-text-danger">levave?</span>
+                        ? <span className="has-text-danger">leave?</span>
                         : <span className="has-text-danger">Unknown operation</span>
                 }
               </td>

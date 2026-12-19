@@ -3,28 +3,30 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { appendClass } from './class-utils';
 
 /*
-  Render an icon before a text
+  Render an icon and a text inside a span.icon-text
 */
 export function IconText(props: {
-  className: string
+  className: string,
   icon: IconProp,
+  title?: string,
   children: string,
 }) {
-  return <span className="icon-text">
-    <IconWithText icon={props.icon} className={props.className}>{props.children}</IconWithText>
+  return <span className="icon-text" title={props.title}>
+    <InnerIcon icon={props.icon} className={props.className}>{props.children}</InnerIcon>
   </span>;
 }
 
 /*
-  span.icon followed by text
+  span.icon followed by text. Use only within buttons!
 */
-export function IconWithText(props: {
-  className?: string
+export function InnerIcon(props: {
+  className?: string,
   icon: IconProp,
+  title?: string,
   children: string,
 }) {
   return <>
-    <Icon className={props.className} icon={props.icon} />
+    <Icon className={props.className} icon={props.icon} title={props.title} />
     <span>{props.children}</span>
   </>;
 }
@@ -33,11 +35,17 @@ export function IconWithText(props: {
   Simple icon in a span.icon
 */
 export function Icon(props: {
-  className?: string
+  className?: string,
   icon: IconProp,
+  title?: string,
+  onClick?: () => void
 }) {
   return <>
-    <span className={appendClass('icon', props.className)}>
+    <span
+      className={appendClass('icon', props.className)} 
+      title={props.title}
+      onClick={props.onClick}
+    >
       <FontAwesomeIcon icon={props.icon} />
     </span>
   </>;

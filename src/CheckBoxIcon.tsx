@@ -1,17 +1,13 @@
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { falseIcon, trueIcon, visibleIcon, hiddenIcon } from './icons';
+import { Icon } from './Icon';
 
 export function StateIcon(props: {
   state: boolean,
   trueIcon: IconProp,
   falseIcon: IconProp
 }) {
-  return (
-    <span className="icon">
-      <FontAwesomeIcon icon={props.state ? props.trueIcon : props.falseIcon} />
-    </span>
-  );
+  return <Icon icon={props.state ? props.trueIcon : props.falseIcon} />
 }
 
 export function CheckBoxIcon(props: {

@@ -20,7 +20,7 @@ import { Version, getUpdateVersion } from './update';
 
 import PerformSyncDialog from './PerformSyncDialog';
 import { Level, LevelItem, LevelLeft, LevelRight } from './Level';
-import { Icon, IconWithText } from './Icon';
+import { Icon, InnerIcon } from './Icon';
 
 interface Info {
   arch: string;
@@ -284,17 +284,17 @@ Do you want to open that web page now?`
             <div className="buttons are-small has-addons">
               <button className={`button ${isDarkTheme ? 'is-dark' : 'is-light'}`}
                 onClick={() => setIsDarkTheme(!isDarkTheme)} title="Switch dark/light mode">
-                <IconWithText icon={isDarkTheme ? darkThemeIcon : lightThemeIcon}>{isDarkTheme ? 'Dark' : 'Light'}</IconWithText>
+                <InnerIcon icon={isDarkTheme ? darkThemeIcon : lightThemeIcon}>{isDarkTheme ? 'Dark' : 'Light'}</InnerIcon>
               </button>
             </div>
           </LevelItem>
           <LevelItem>
             <div className="buttons are-small has-addons">
               <button className={`button is-info ${!compareSize ? 'is-light' : ''}`} onClick={() => setCompareSize(!compareSize)} title="Compare files by size">
-                <IconWithText icon={sizeIcon}>Size</IconWithText>
+                <InnerIcon icon={sizeIcon}>Size</InnerIcon>
               </button>
               <button className={`button is-info ${!compareTime ? 'is-light' : ''}`} onClick={() => setCompareTime(!compareTime)} title="Compare files by time">
-                <IconWithText icon={timeIcon}>Time</IconWithText>
+                <InnerIcon icon={timeIcon}>Time</InnerIcon>
               </button>
             </div>
           </LevelItem>
@@ -386,21 +386,21 @@ Do you want to open that web page now?`
         />
       </div>
       {/* <div className="status">
-        <div className="level is-mobile">
-          <div className="level-left">
-            <div>
+        <Level className="is-mobile">
+          <LevelLeft>
+            <LevelItem>
               <div className="buttons are-small">
                 <button className="button is-warning">Button 1</button>
                 <button className="button is-danger">Button 2</button>
               </div>
-            </div>
-          </div>
-          <div className="level-right">
+            </LevelItem>
+          </LevelLeft>
+          <LevelRight>
             <LevelItem>
               <span>MOBZTree v{version?.asString()} by <a target="_blank">MOBZystems, Home of Tools</a></span>
-            </div>
-          </div>
-        </div>
+            </LevelItem>
+          </LevelRight>
+        </Level>
       </div> */}
     </div>
     {reportDialogVisible && diff &&
