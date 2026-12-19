@@ -33,7 +33,6 @@ To quickly open ne or two directories a startup, use:
 ## TODO
 
 - BUG: when changing comparison mode, the ignore list is cleared
-- Prevent loading loops through circular directory links (build entrymap while loading, skip already loaded directories)
 - Partial refresh (i.e. reload the current directory, not the entire tree)
 - Introduce "Sync strategy": copy left to right/right to left, how to deal with extra files
 
@@ -70,6 +69,8 @@ To quickly open ne or two directories a startup, use:
 - Actually copy files through Rust backend
 - Should only be able to compare directories that exist on both sides
 - Bug: the current directory can stick around even when another directory is opened
+- Prevent loading loops through circular directory links (using symlink_metadata() instead of metadata())
+- Build entrymap while loading, skip already loaded directories
 
 ## In progress
 

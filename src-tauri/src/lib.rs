@@ -24,7 +24,8 @@ fn read_directory(path: &str) -> Result<Vec<FileSystemEntry>, String> {
     let mut entries = Vec::new();
     for entry in result.unwrap() {
         let entry = entry.unwrap();
-        let meta = entry.path().metadata();
+        // Use symlink_metadata to detect symbolic links!
+        let meta = entry.path().symlink_metadata();
         if meta.is_ok() {
             let meta = meta.unwrap();
             if !meta.is_symlink() {
