@@ -188,6 +188,7 @@ html[data-theme=dark] {
 
   li {
     margin-inline: 0.5rem 0.5rem;
+    align-items: center; // Vertically center children
 
     &>div.name {
       text-align: left;

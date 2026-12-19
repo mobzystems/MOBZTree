@@ -229,7 +229,7 @@ function DifferenceTree(props: {
         <div className="size"><strong>Time</strong></div>
         <div className="size"><strong>&plusmn; Size</strong></div>
       </li>
-      <TreeDiffDir name={props.relativeRootPath === '' ? Path.sep : `...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} /* operations={props.operations} */ setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
+      <TreeDiffDir name={`...${Path.sep}${props.relativeRootPath}`} copyActions={props.copyActions} /* operations={props.operations} */ setCopyAction={props.setCopyAction} relativePath={props.relativeRootPath} diff={props.diff} state="both" left={left} right={right} collapsed={false} />
     </ul>
   </>;
 }
