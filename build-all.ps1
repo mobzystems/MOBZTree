@@ -98,6 +98,25 @@ function BuildTargetWSL([string]$target, [string]$version, [string]$code) {
   Write-Output "`n===> $zip created`n"
 }
 
+function BuildTargetLinux([string]$target, [string]$version, [string]$code) {
+  [string]$release = "./releases/$($NAME)_$($code)_$($version)"
+  [string]$zip = "$($release).zip"
+
+  Write-Output "===> Building $code ($target) via Linux..."
+
+  # Need bash -i here to force an interactive shell
+  ssh ubuntop "bash -c -i `"cd ~/source/repos/MOBZTree && git pull && npm install && npm run tauri build -- --target=$target`""
+  scp "ubuntop:~/source/repos/MOBZTree/src-tauri/target/$target/release/$NAME" $release
+
+  if (Test-Path $zip -PathType Leaf) {
+    Write-Warning "Replacing '$zip'"
+    Remove-Item $zip
+  }
+  Compress-Archive $release $zip
+
+  Write-Output "`n===> $zip created`n"
+}
+
 if ($Target -eq "all" -or $Target.Contains('win-x86')) {
   # Windows x86
   BuildTarget 'i686-pc-windows-msvc' $Version 'win-x86'
@@ -116,6 +135,11 @@ if ($Target -eq "all" -or $Target.Contains('win-arm64')) {
 if ($Target -eq "all" -or $Target.Contains('linux-arm64')) {
   # Linux arm64 via WSL
   BuildTargetWSL 'aarch64-unknown-linux-gnu' $Version 'linux-arm64'
+}
+
+if ($Target -eq "all" -or $Target.Contains('linux-x64')) {
+  # Linux arm64 via ubuntop
+  BuildTargetLinux 'x86_64-unknown-linux-gnu' $Version 'linux-x64'
 }
 
 if ($Target -eq "all" -or $Target.Contains('mac-arm64')) {
