@@ -43,17 +43,33 @@ export class TreeDirectory extends DiskItem {
   }
 
   // Populate a tree by filling its files and directories
-  async loadTree(mustCancel: (path: string) => boolean): Promise<void> {
+  async loadTree(
+    rootPath: string, // The full name of the root of the tree
+    mustCancel: (path: string) => boolean,
+    entryMap: Map<string, DiskItem>
+  ): Promise<void> {
+  
     // If we have a parent, append our name to theirs, otherwise use our own path
     this.fullPath = this.parentDirectory !== undefined
       // Don't use
       // await Path.join(this.parentDirectory.fullPath, this.name)
       // because that's a network request!
       ? localJoin(this.parentDirectory.fullPath, this.name)
-      : this.name;
+      : rootPath;
 
     if (mustCancel(this.fullPath))
       return;
+
+    // Get our relative path. This may be '' for the root directory!
+    const relativePath = this.fullPath.substring(rootPath.length + 1);
+    if (entryMap.has(relativePath)) {
+      // Skip loading this directory - we already passed it!
+      console.warn(`Skipping relative path '${relativePath}' because it was already handled`)
+      return;
+    }
+    
+    // Add ourselves to the entry map under our RELATIVE path:
+    entryMap.set(relativePath, this);
 
     let entries: DirEntry[];
     
@@ -70,6 +86,11 @@ export class TreeDirectory extends DiskItem {
     const directories = entries?.filter(file => file.is_directory);
 
     this.files = files.map(file => new TreeFile(file.name, file.size, file.time_modified)).sort((f1, f2) => f1.name.localeCompare(f2.name, 'en-US'));
+
+    // Add the files to the entry map:
+    for (const file of this.files)
+      entryMap.set(localJoin(this.fullPath, file.name).substring(rootPath.length + 1), file);
+
     this.directories = [];
 
     this.size = files.reduce((acc, file) => acc + file.size, 0);
@@ -77,7 +98,7 @@ export class TreeDirectory extends DiskItem {
     for (const dir of directories) {
       const directory = new TreeDirectory(this, dir.name, 0, dir.time_modified);
       try {
-        await directory.loadTree(mustCancel);
+        await directory.loadTree(rootPath, mustCancel, entryMap);
         this.directories.push(directory);
         this.size += directory.size;
       }
@@ -94,10 +115,11 @@ export class TreeDirectory extends DiskItem {
  * A file tree. In fact a directory, but without a parent and a modification time of 0.
  */
 export class FileTree extends TreeDirectory {
-  protected entryMap = new Map<string, DiskItem>();
+  protected entryMap: Map<string, DiskItem>;
 
-  constructor(public rootPath: string) {
-    super(undefined, rootPath, 0, 0);
+  constructor(public rootPath: string, name: string) {
+    super(undefined, name, 0, 0);
+    this.entryMap = new Map<string, DiskItem>();
   }
 
   /**
@@ -110,37 +132,14 @@ export class FileTree extends TreeDirectory {
   static async load(requestedPath: string, mustCancel: (path: string) => boolean): Promise<FileTree> {
     // Normalize the path first, i.e. solve . and .., but also relative paths
     // This DOES NOT take care of case mismatches on Windows!
-    const path = await TauriPath.resolve(requestedPath);
+    const fullPath = await TauriPath.resolve(requestedPath);
     // console.info(`Resolved '${requestedPath}' to '${path}'`);
 
-    const tree = new FileTree(path);
+    // Construct the "root" FileTree with the full path and its base name
+    const tree = new FileTree(fullPath, await TauriPath.basename(fullPath));
     // This may raise an error!
-    await tree.loadTree(mustCancel);
-    // Patch the name of the topmost directory item
-    tree.name = await TauriPath.basename(path);
+    await tree.loadTree(fullPath, mustCancel, tree.entryMap);
     
-    // Now fill the entry map
-
-    function mapEntries(directory: TreeDirectory) {
-      // Add all files with a RELATIVE path
-      for (const file of directory.files) {
-        const fullName = localJoin(directory.fullPath, file.name);
-        tree.entryMap.set(tree.relativePath(fullName), file);
-      }
-      // Then all subdirectories
-      for (const dir of directory.directories) {
-        const fullName = localJoin(directory.fullPath, dir.name);
-        tree.entryMap.set(tree.relativePath(fullName), dir);
-        // Then add all subdirectories
-        mapEntries(dir);
-      }
-    }
-
-    // Add the root first
-    tree.entryMap.set('', tree);
-    // Then add the rest of the tree
-    mapEntries(tree);
-
     return tree;
   }
 
