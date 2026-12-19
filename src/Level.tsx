@@ -1,4 +1,4 @@
-import { PropsWithChildren  } from 'react';
+import { PropsWithChildren } from 'react';
 import { appendClass } from './class-utils';
 
 type PropsWithChildrenAndClassName = PropsWithChildren<{
@@ -21,6 +21,11 @@ export function LevelRight(props: PropsWithChildrenAndClassName) {
   return <LevelDiv className={appendClass('level-right', props.className)}>{props.children}</LevelDiv>;
 }
 
-export function Level(props: PropsWithChildrenAndClassName) {
-  return <LevelDiv className={appendClass('level', props.className)}>{props.children}</LevelDiv>;
+export function Level(props: PropsWithChildrenAndClassName & { isMobile?: boolean }) {
+  let className = appendClass('level', props.className);
+
+  if (props.isMobile ?? true)
+    className = appendClass(className, 'is-mobile');
+
+  return <LevelDiv className={className}>{props.children}</LevelDiv>;
 }

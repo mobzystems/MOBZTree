@@ -490,7 +490,7 @@ function Heading(props: {
   }
 
   return <div className="header">
-    <Level className="is-mobile">
+    <Level>
       <LevelLeft>
         {heading}
       </LevelLeft>
@@ -509,7 +509,7 @@ function StatusBar(props: {
 }) {
   switch (props.status.state) {
     case 'clear':
-      return <Level className="is-mobile">
+      return <Level>
         <LevelLeft>
           <LevelItem>
             <span className="is-italic">No directory selected</span>
@@ -519,7 +519,7 @@ function StatusBar(props: {
     case 'loading':
       return <OverflowLabel><em>{(props.status.loadingPath ?? props.status.requestedPath)}&hellip;</em></OverflowLabel>
     case 'loaded':
-      return <Level className="is-mobile">
+      return <Level>
         <LevelLeft>
           <LevelItem>
             <CountTag style="warning" label="Directories" count={props.status.currentDirectory.directories.length} />

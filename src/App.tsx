@@ -273,7 +273,7 @@ Do you want to open that web page now?`
 
   return <>
     <div className="app grid-header-content debug-NOT">
-      <Level className="header is-mobile">
+      <Level className="header">
         <LevelLeft>
           <LevelItem>
             <h1 className="title" title={`${appName} version ${version?.asString()}${infoString}`}>{appName}</h1>
@@ -386,7 +386,7 @@ Do you want to open that web page now?`
         />
       </div>
       {/* <div className="status">
-        <Level className="is-mobile">
+        <Level>
           <LevelLeft>
             <LevelItem>
               <div className="buttons are-small">
