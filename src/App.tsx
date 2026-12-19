@@ -12,7 +12,6 @@ import * as tauriOpen from '@tauri-apps/plugin-opener';
 import FilePanel, { FilterOptions, requestedPathState, State } from './FilePanel';
 import { FileTree } from './FileTree';
 import { TreeDiff } from './TreeDiff';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { VisibleIcon } from './CheckBoxIcon';
 import DifferenceDialog from './DifferenceDialog';
 import { FileOperation } from './FileOperations';
@@ -20,6 +19,8 @@ import { FileOperation } from './FileOperations';
 import { Version, getUpdateVersion } from './update';
 
 import PerformSyncDialog from './PerformSyncDialog';
+import { Level, LevelItem, LevelLeft, LevelRight } from './Level';
+import { Icon, IconWithText } from './Icon';
 
 interface Info {
   arch: string;
@@ -272,41 +273,32 @@ Do you want to open that web page now?`
 
   return <>
     <div className="app grid-header-content debug-NOT">
-      <div className="header level is-mobile">
-        <div className="level-left">
-          <div className="level-item">
+      <Level className="header is-mobile">
+        <LevelLeft>
+          <LevelItem>
             <h1 className="title" title={`${appName} version ${version?.asString()}${infoString}`}>{appName}</h1>
-          </div>
-        </div>
-        <div className="level-right">
-          <div className="level-item">
+          </LevelItem>
+        </LevelLeft>
+        <LevelRight>
+          <LevelItem>
             <div className="buttons are-small has-addons">
               <button className={`button ${isDarkTheme ? 'is-dark' : 'is-light'}`}
                 onClick={() => setIsDarkTheme(!isDarkTheme)} title="Switch dark/light mode">
-                <span className="icon">
-                  <FontAwesomeIcon icon={isDarkTheme ? darkThemeIcon : lightThemeIcon} />
-                </span>
-                <span>{isDarkTheme ? 'Dark' : 'Light'}</span>
+                <IconWithText icon={isDarkTheme ? darkThemeIcon : lightThemeIcon}>{isDarkTheme ? 'Dark' : 'Light'}</IconWithText>
               </button>
             </div>
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <div className="buttons are-small has-addons">
               <button className={`button is-info ${!compareSize ? 'is-light' : ''}`} onClick={() => setCompareSize(!compareSize)} title="Compare files by size">
-                <span className="icon">
-                  <FontAwesomeIcon icon={sizeIcon} />
-                </span>
-                <span>Size</span>
+                <IconWithText icon={sizeIcon}>Size</IconWithText>
               </button>
               <button className={`button is-info ${!compareTime ? 'is-light' : ''}`} onClick={() => setCompareTime(!compareTime)} title="Compare files by time">
-                <span className="icon">
-                  <FontAwesomeIcon icon={timeIcon} />
-                </span>
-                <span>Time</span>
+                <IconWithText icon={timeIcon}>Time</IconWithText>
               </button>
             </div>
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <div className="buttons are-small has-addons">
               <button className={`button ${!showUnchanged ? 'is-light' : 'is-dark'}`} onClick={() => setShowUnchanged(!showUnchanged)} title="Show/Hide unchanged files">
                 <VisibleIcon state={showUnchanged} />
@@ -321,56 +313,50 @@ Do you want to open that web page now?`
                 <span>Extra</span>
               </button>
             </div>
-          </div>
+          </LevelItem>
           {helpMessage &&
-            <div className="level-item">
+            <LevelItem>
               <div className="buttons are-small">
                 <button className="button is-danger" onClick={() => alert(helpMessage)}>?</button>
               </div>
-            </div>
+            </LevelItem>
           }
-          <div className="level-item">
+          <LevelItem>
             <div className="buttons are-small">
               <button className="button is-info"
                 title="Swap the directory trees"
                 disabled={leftState.state !== 'loaded' || rightState.state !== 'loaded'} 
                 onClick={swapTrees}
               >
-                <span className="icon">
-                  <FontAwesomeIcon icon={swapIcon} />
-                </span>
+                <Icon icon={swapIcon} />
               </button>
             </div>
-          </div>
-          <div className="level-item">
+          </LevelItem>
+          <LevelItem>
             <div className="buttons are-small">
               <button className="button is-info"
                 title={(leftState.state === 'loaded' && leftState.message !== undefined) || (rightState.state === 'loaded' && rightState.message !== undefined) ? 'Can only show difference when both directories exist' : 'Show a report of the differences'}
                 disabled={diff === undefined || (leftState.state === 'loaded' && leftState.message !== undefined) || (rightState.state === 'loaded' && rightState.message !== undefined)}
                 onClick={() => setReportDialogVisible(true)}
               >
-                <span className="icon">
-                  <FontAwesomeIcon icon={reportIcon} />
-                </span>
+                <Icon icon={reportIcon} />
               </button>
             </div>
-          </div>
+          </LevelItem>
           {updateVersion !== undefined && version !== undefined && updateVersion.value() > version.value() &&
-            <div className="level-item">
+            <LevelItem>
               <div className="buttons are-small">
                 <button className="button is-info"
                   title="An update is available"
                   onClick={() => updateAvailable(updateVersion)}
                 >
-                  <span className="icon">
-                    <FontAwesomeIcon icon={updateIcon} />
-                  </span>
+                  <Icon icon={updateIcon} />
                 </button>
               </div>
-            </div>
+            </LevelItem>
           }
-        </div>
-      </div>
+        </LevelRight>
+      </Level>
       <div className="main">
         <FilePanel name="Left"
           status={leftState}
@@ -410,7 +396,7 @@ Do you want to open that web page now?`
             </div>
           </div>
           <div className="level-right">
-            <div className="level-item">
+            <LevelItem>
               <span>MOBZTree v{version?.asString()} by <a target="_blank">MOBZystems, Home of Tools</a></span>
             </div>
           </div>
